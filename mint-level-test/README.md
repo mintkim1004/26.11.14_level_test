@@ -105,7 +105,27 @@ GitHub에 새 내용이 올라가면 Netlify가 자동으로 다시 배포합니
   - 실제 실력 70% 이상 → 위로, 아주 낮으면 → 아래로, 그 사이면 6문항까지 보고 확정
 - 독해는 지문(3문항) 단위로 확인합니다. 모든 객관식은 4지선다입니다.
 - 같은 레벨에서 2번 어려워하면 그 영역은 끝냅니다(아이가 지치지 않도록).
-- 영역당 최대 12문항, 전체 40분이 지나면 남은 영역은 건너뜁니다.
+- 1.4–1.6 단계부터는 두 단계 연속으로 모두 맞히면 한 단계를 건너뜁니다(높은 단계 아이도 시간 안에 끝나도록).
+- 영역당 최대 15문항, 전체 40분이 지나면 남은 영역은 건너뜁니다.
+
+### 📚 문제은행 3판: Journeys 단계별 문제 (2026-12)
+원장님이 주신 Journeys Student Book·Reader's Notebook의 Lesson별 학습 내용(파닉스 규칙, 사이트워드, 문법 주제)에 맞춰
+문제를 8단계로 나눴습니다. 문장과 지문은 모두 새로 만들었어요(교재 본문·워크북 문제는 옮기지 않음).
+
+| 단계 | Journeys | 문제 예 |
+|---|---|---|
+| 0 | Kindergarten | 알파벳 소리, 그림 단어, the·like·see |
+| 1 | 1.1–1.3 (Lesson 1–15) | 단모음, 블렌드, sh/ch, cake·bike / they·said·water / 소유격 's, 명령문 |
+| 2 | 1.4–1.6 (Lesson 16–30) | home·rain·boat·park·bird / because·laugh·together / 의문문, will·going to, I·me |
+| 3 | 2.1 | stamp·hoping·didn't / un-·re-, 관용어 / 집합명사, 불규칙 복수, 따옴표 |
+| 4 | 2.2 | hopping·night·party·cloud / 동형이의어, over-, -ful / 비교급, 불규칙 과거 |
+| 5 | 3.1 | pumpkin·knock·choice / 동의어·문맥 / because·when, 추상명사 |
+| 6 | 3.2 | stairs·giant·preview / pre-·bi-·-less / 복수 소유격, while |
+| 7 | Grade 4 이상 | 다음절 어휘, 현재완료, 관계대명사 |
+
+- 각 문제의 skill 앞에 `[J1.4]`처럼 그 내용을 배우는 교재 권이 적혀 있어 원장용 리포트에서 바로 확인할 수 있어요.
+- 교재 PDF는 한 번에 앞부분만 읽혀서, 일부 Lesson(1학년 Lesson 9–10·14–15·24–30, 2학년 Lesson 21–30,
+  3학년 Lesson 14–15·21–30)은 Journeys의 일반적인 순서를 참고해 배치했습니다. 실제 교재와 다르면 알려 주세요.
 
 ### 결과 읽는 법
 - **시작 교재: Journeys 1.3 (Grade 1, Book 3 · Lesson 11–15)** 처럼 Journeys 교재 단계로 보여 줍니다.
