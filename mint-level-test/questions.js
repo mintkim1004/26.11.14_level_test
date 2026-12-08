@@ -14,6 +14,8 @@
    ※ 모든 단어·문장·지문은 이 공부방을 위해 새로 창작했습니다.
      (Journeys 교과서 본문이나 AR/Lexile 공식 지문을 옮기지 않았습니다)
    ※ 지문의 lexile / ar 값은 작성자가 추정한 참고값입니다.
+   ※ 문제은행 버전 2 (2026-12): 어휘·문법 레벨을 한 단계씩 바로잡고 L5 추가, 독해 보기 4개로 변경.
+     레벨 기준: L0=K, L1=Grade 1, L2=Grade 2, L3=Grade 3, L4=Grade 4, L5=Grade 4 이상
    ===================================================================== */
 (function () {
   const bank = [];
@@ -121,7 +123,7 @@
   /* =====================================================================
      🌼 VOCABULARY — 레벨당 8개
      ===================================================================== */
-  // L0 그림 단어 + pre-primer 사이트워드
+  // L0 (K) 그림 단어 + pre-primer 사이트워드
   vocabPic(0, "picture word: animal", "🐶", ["dog", "cat", "pig"]);
   vocabPic(0, "picture word: food", "🍎", ["apple", "ball", "egg"]);
   vocabPic(0, "picture word: nature", "☀️", ["sun", "bed", "hat"]);
@@ -130,7 +132,7 @@
   vocabPic(0, "picture word: vehicle", "🚗", ["car", "cat", "cup"]);
   vocabListen(0, "sight word (pre-primer): the", "the", ["the", "and", "is"]);
   vocabListen(0, "sight word (pre-primer): can", "can", ["can", "cat", "car"]);
-  // L1 primer 사이트워드, 가족·동물·학교
+  // L1 (Grade 1) primer 사이트워드, 가족·동물·학교
   vocabPic(1, "picture word: animal", "🐸", ["frog", "fox", "fan"]);
   vocabPic(1, "picture word: family", "👨‍👩‍👧", ["family", "farm", "fork"]);
   vocabPic(1, "picture word: weather", "🌧️", ["rain", "ring", "rock"]);
@@ -139,47 +141,57 @@
   vocab(1, "category: animals", "Which one is an animal?", ["rabbit", "table", "window"]);
   vocabListen(1, "sight word (primer): want", "want", ["want", "went", "what"]);
   vocabListen(1, "sight word (primer): said", "said", ["said", "sad", "sand"]);
-  // L2 Grade 1–2 주제어
-  vocab(2, "antonyms (basic)", "The opposite of hot is ___.", ["cold", "big", "fast"]);
-  vocabPic(2, "picture word: body", "🦷", ["tooth", "tool", "toast"]);
-  vocab(2, "animal babies", "A baby cat is a ___.", ["kitten", "puppy", "calf"]);
-  vocab(2, "context: nature", "At night, we can see stars in the ___.", ["sky", "ground", "sea"]);
-  vocabPic(2, "picture word: plants", "🌱", ["plant", "plate", "plane"]);
-  vocab(2, "community helpers", "A ___ helps sick people.", ["doctor", "farmer", "baker"]);
-  vocab(2, "word meaning", "Which word means 'very big'?", ["huge", "tiny", "soft"]);
-  vocab(2, "habitats", "Whales live in the ___.", ["ocean", "desert", "forest"]);
-  // L3 Grade 2–3 주제어, 반의어
-  vocab(3, "antonyms", "The opposite of 'quiet' is ___.", ["loud", "calm", "slow"]);
-  vocab(3, "people words", "An ___ is a person who writes books.", ["author", "pilot", "coach"]);
-  vocab(3, "synonyms (feelings)", "Which word means 'scared'?", ["afraid", "angry", "proud"]);
-  vocab(3, "categories", "Rain, snow, and wind are kinds of ___.", ["weather", "food", "clothes"]);
-  vocab(3, "antonyms", "The opposite of 'empty' is ___.", ["full", "open", "clean"]);
-  vocab(3, "science words", "Plants need water and ___ to grow.", ["sunlight", "sugar", "paper"]);
-  vocab(3, "verb meaning", "Which word means 'to look for'?", ["search", "shout", "share"]);
-  vocab(3, "context clues", "Tom was lost, so he used a ___ to find his way.", ["map", "spoon", "pillow"]);
-  // L4 동의어, 문맥 속 뜻 추론
-  vocab(4, "synonyms", "Which word means the same as 'enormous'?", ["huge", "tiny", "thin"]);
-  vocab(4, "context clues", "Mia was exhausted after the long race. She wanted to sleep. 'Exhausted' means ___.", ["very tired", "very happy", "very hungry"]);
-  vocab(4, "synonyms", "Which word means the same as 'begin'?", ["start", "finish", "stay"]);
-  vocab(4, "context clues", "The path was so narrow that only one person could walk on it. 'Narrow' means ___.", ["not wide", "very long", "very dark"]);
-  vocab(4, "science words", "A scientist does an ___ to test an idea.", ["experiment", "excuse", "envelope"]);
-  vocab(4, "antonyms", "Which word means the opposite of 'generous'?", ["selfish", "kind", "brave"]);
-  vocab(4, "context clues", "Ben was curious about the box. He wanted to know what was inside. 'Curious' means ___.", ["wanting to know", "feeling sleepy", "feeling angry"]);
-  vocab(4, "synonyms", "Which word means the same as 'repair'?", ["fix", "break", "carry"]);
-  // L5 접두사·접미사, 학습 어휘
-  vocab(5, "prefix un-", "'Unhappy' means ___.", ["not happy", "very happy", "happy again"]);
-  vocab(5, "prefix re-", "'Reread' means ___.", ["read again", "not read", "read slowly"]);
-  vocab(5, "suffix -less", "A 'careless' person is ___.", ["not careful", "very careful", "careful again"]);
-  vocab(5, "root vis", "Which word means 'able to be seen'?", ["visible", "invisible", "visitor"]);
-  vocab(5, "academic word", "To 'predict' means to ___.", ["guess what will happen", "remember what happened", "explain a word"]);
-  vocab(5, "academic word", "An animal's 'habitat' is ___.", ["the place where it lives", "the food it eats", "the sound it makes"]);
-  vocab(5, "suffix -er", "teach + ___ = a person who teaches", ["-er", "-ful", "-ly"]);
-  vocab(5, "academic word", "To 'compare' two things means to ___.", ["find how they are alike and different", "put them away", "make them bigger"]);
+  // L1 (Grade 1 후반) 주제어 — 이전 L2에서 내려옴
+  vocab(1, "antonyms (basic)", "The opposite of hot is ___.", ["cold", "big", "fast"]);
+  vocabPic(1, "picture word: body", "🦷", ["tooth", "tool", "toast"]);
+  vocab(1, "animal babies", "A baby cat is a ___.", ["kitten", "puppy", "calf"]);
+  vocab(1, "context: nature", "At night, we can see stars in the ___.", ["sky", "ground", "sea"]);
+  vocabPic(1, "picture word: plants", "🌱", ["plant", "plate", "plane"]);
+  vocab(1, "community helpers", "A ___ helps sick people.", ["doctor", "farmer", "baker"]);
+  vocab(1, "word meaning", "Which word means 'very big'?", ["huge", "tiny", "soft"]);
+  vocab(1, "habitats", "Whales live in the ___.", ["ocean", "desert", "forest"]);
+  // L2 (Grade 2) 주제어, 반의어
+  vocab(2, "antonyms", "The opposite of 'quiet' is ___.", ["loud", "calm", "slow"]);
+  vocab(2, "people words", "An ___ is a person who writes books.", ["author", "pilot", "coach"]);
+  vocab(2, "synonyms (feelings)", "Which word means 'scared'?", ["afraid", "angry", "proud"]);
+  vocab(2, "categories", "Rain, snow, and wind are kinds of ___.", ["weather", "food", "clothes"]);
+  vocab(2, "antonyms", "The opposite of 'empty' is ___.", ["full", "open", "clean"]);
+  vocab(2, "science words", "Plants need water and ___ to grow.", ["sunlight", "sugar", "paper"]);
+  vocab(2, "verb meaning", "Which word means 'to look for'?", ["search", "shout", "share"]);
+  vocab(2, "context clues", "Tom was lost, so he used a ___ to find his way.", ["map", "spoon", "pillow"]);
+  // L3 (Grade 3) 동의어, 문맥 속 뜻 추론
+  vocab(3, "synonyms", "Which word means the same as 'enormous'?", ["huge", "tiny", "thin"]);
+  vocab(3, "context clues", "Mia was exhausted after the long race. She wanted to sleep. 'Exhausted' means ___.", ["very tired", "very happy", "very hungry"]);
+  vocab(3, "synonyms", "Which word means the same as 'begin'?", ["start", "finish", "stay"]);
+  vocab(3, "context clues", "The path was so narrow that only one person could walk on it. 'Narrow' means ___.", ["not wide", "very long", "very dark"]);
+  vocab(3, "science words", "A scientist does an ___ to test an idea.", ["experiment", "excuse", "envelope"]);
+  vocab(3, "antonyms", "Which word means the opposite of 'generous'?", ["selfish", "kind", "brave"]);
+  vocab(3, "context clues", "Ben was curious about the box. He wanted to know what was inside. 'Curious' means ___.", ["wanting to know", "feeling sleepy", "feeling angry"]);
+  vocab(3, "synonyms", "Which word means the same as 'repair'?", ["fix", "break", "carry"]);
+  // L4 (Grade 4) 접두사·접미사, 학습 어휘
+  vocab(4, "prefix un-", "'Unhappy' means ___.", ["not happy", "very happy", "happy again"]);
+  vocab(4, "prefix re-", "'Reread' means ___.", ["read again", "not read", "read slowly"]);
+  vocab(4, "suffix -less", "A 'careless' person is ___.", ["not careful", "very careful", "careful again"]);
+  vocab(4, "root vis", "Which word means 'able to be seen'?", ["visible", "invisible", "visitor"]);
+  vocab(4, "academic word", "To 'predict' means to ___.", ["guess what will happen", "remember what happened", "explain a word"]);
+  vocab(4, "academic word", "An animal's 'habitat' is ___.", ["the place where it lives", "the food it eats", "the sound it makes"]);
+  vocab(4, "suffix -er", "teach + ___ = a person who teaches", ["-er", "-ful", "-ly"]);
+  vocab(4, "academic word", "To 'compare' two things means to ___.", ["find how they are alike and different", "put them away", "make them bigger"]);
+
+  // L5 (Grade 4 이상) 학습 어휘, 문맥 추론, 품사 변화 — 새로 추가
+  vocab(5, "context clues", "The desert is so arid that few plants can grow there. 'Arid' means ___.", ["very dry", "very cold", "very crowded"]);
+  vocab(5, "academic word", "A 'biography' is a book about ___.", ["a real person's life", "an imaginary world", "how to cook food"]);
+  vocab(5, "word forms", "The noun form of 'decide' is ___.", ["decision", "decided", "decisive"]);
+  vocab(5, "academic word", "To 'transport' something means to ___.", ["carry it from one place to another", "build it again", "break it into pieces"]);
+  vocab(5, "antonyms", "Which word means the opposite of 'scarce'?", ["plentiful", "rare", "tiny"]);
+  vocab(5, "academic word", "The 'conclusion' of a story is ___.", ["the ending", "the title", "the first page"]);
+  vocab(5, "context clues", "Scientists observed the volcano for many years. 'Observed' means ___.", ["watched carefully", "climbed quickly", "ignored"]);
+  vocab(5, "context clues", "The ancient castle was built more than 800 years ago. 'Ancient' means ___.", ["very old", "very new", "very loud"]);
 
   /* =====================================================================
      🌿 GRAMMAR — 레벨당 8개
      ===================================================================== */
-  // L0 a/an, this/these, I am
+  // L0 (K) a/an, this/these, I am
   grammar(0, "be verb: I am", "I ___ a girl.", ["am", "is", "are"]);
   grammar(0, "article an", "This is ___ apple.", ["an", "a", "two"], "🍎");
   grammar(0, "article a", "This is ___ dog.", ["a", "an", "two"], "🐶");
@@ -188,7 +200,7 @@
   grammar(0, "be verb: it is", "It ___ red.", ["is", "am", "are"], "🔴");
   grammar(0, "article an", "I have ___ egg.", ["an", "a", "two"], "🥚");
   grammar(0, "possessive my", "Hello! ___ name is Mia.", ["My", "I", "Me"]);
-  // L1 be동사, 복수 -s/-es, 현재진행
+  // L1 (Grade 1 전반) be동사, 복수 -s/-es, 현재진행
   grammar(1, "be verb: they are", "They ___ my friends.", ["are", "is", "am"]);
   grammar(1, "be verb: she is", "She ___ a teacher.", ["is", "are", "am"]);
   grammar(1, "plural -s", "I have two ___.", ["cats", "cat", "cates"], "🐱🐱");
@@ -197,42 +209,52 @@
   grammar(1, "plural -es", "There are three ___.", ["boxes", "boxs", "box"], "📦📦📦");
   grammar(1, "present progressive", "He is ___ a book.", ["reading", "read", "reads"], "📖");
   grammar(1, "be verb question", "___ you happy?", ["Are", "Is", "Am"]);
-  // L2 과거형 -ed, 불규칙 과거, 3인칭 -s
-  grammar(2, "past tense -ed", "Yesterday, I ___ soccer.", ["played", "play", "playing"]);
-  grammar(2, "3rd person -s", "She ___ to school every day.", ["walks", "walk", "walking"]);
-  grammar(2, "past tense -ed", "Last night, we ___ a movie.", ["watched", "watch", "watches"]);
-  grammar(2, "irregular past", "He ___ his lunch an hour ago.", ["ate", "eats", "eat"]);
-  grammar(2, "3rd person -s", "My dad ___ coffee every morning.", ["drinks", "drink", "drinking"]);
-  grammar(2, "irregular past", "I ___ to the park yesterday.", ["went", "go", "goes"]);
-  grammar(2, "does not", "Tom ___ not like carrots.", ["does", "do", "is"]);
-  grammar(2, "irregular past", "They ___ a big fish last summer.", ["caught", "catch", "catched"]);
-  // L3 비교급·최상급, 미래 will, 접속사 and/but/so/or
-  grammar(3, "comparative -er", "An elephant is ___ than a dog.", ["bigger", "big", "biggest"]);
-  grammar(3, "superlative -est", "This is the ___ day of the year.", ["hottest", "hotter", "hot"]);
-  grammar(3, "future will", "Tomorrow, I ___ visit my grandma.", ["will", "was", "did"]);
-  grammar(3, "conjunction but", "I like apples, ___ I don't like bananas.", ["but", "so", "or"]);
-  grammar(3, "conjunction so", "It was raining, ___ we stayed inside.", ["so", "but", "or"]);
-  grammar(3, "comparative -ier", "My bag is ___ than yours.", ["heavier", "heavy", "heaviest"]);
-  grammar(3, "conjunction or", "Do you want milk ___ juice?", ["or", "but", "so"]);
-  grammar(3, "superlative -est", "She is the ___ runner in our class.", ["fastest", "faster", "fast"]);
-  // L4 because/when, 조동사, 소유대명사
-  grammar(4, "conjunction because", "I wore a coat ___ it was cold.", ["because", "but", "or"]);
-  grammar(4, "conjunction when", "___ I got home, I ate a snack.", ["When", "But", "Or"]);
-  grammar(4, "modal should", "You ___ wear a helmet when you ride a bike.", ["should", "are", "does"]);
-  grammar(4, "possessive pronoun hers", "This book is not mine. It is ___.", ["hers", "her", "she"]);
-  grammar(4, "modal can (request)", "___ I borrow your pencil?", ["Can", "Do", "Am"]);
-  grammar(4, "possessive pronoun ours", "That red bike is ___. We bought it yesterday.", ["ours", "our", "us"]);
-  grammar(4, "modal can (ability)", "Most birds ___ fly, but penguins can't.", ["can", "doesn't", "is"]);
-  grammar(4, "modal must", "We ___ be quiet in the library. It's a rule.", ["must", "did", "were"]);
-  // L5 현재완료, 관계대명사
-  grammar(5, "present perfect", "I have ___ this book three times.", ["read", "reading", "reads"]);
-  grammar(5, "present perfect", "She has ___ in Seoul since 2020.", ["lived", "live", "living"]);
-  grammar(5, "relative pronoun who", "The boy ___ won the race is my brother.", ["who", "which", "where"]);
-  grammar(5, "relative pronoun which", "This is the book ___ I told you about.", ["which", "who", "where"]);
-  grammar(5, "present perfect question", "___ you ever seen a whale?", ["Have", "Did", "Are"]);
-  grammar(5, "for vs. since", "We have known each other ___ five years.", ["for", "since", "ago"]);
-  grammar(5, "relative pronoun that", "The cake ___ Mom made was delicious.", ["that", "who", "when"]);
-  grammar(5, "past perfect", "When we arrived, the movie ___ already started.", ["had", "has", "have"]);
+  // L1 (Grade 1 후반) 과거형 -ed, 불규칙 과거, 3인칭 -s — 이전 L2에서 내려옴
+  grammar(1, "past tense -ed", "Yesterday, I ___ soccer.", ["played", "play", "playing"]);
+  grammar(1, "3rd person -s", "She ___ to school every day.", ["walks", "walk", "walking"]);
+  grammar(1, "past tense -ed", "Last night, we ___ a movie.", ["watched", "watch", "watches"]);
+  grammar(1, "irregular past", "He ___ his lunch an hour ago.", ["ate", "eats", "eat"]);
+  grammar(1, "3rd person -s", "My dad ___ coffee every morning.", ["drinks", "drink", "drinking"]);
+  grammar(1, "irregular past", "I ___ to the park yesterday.", ["went", "go", "goes"]);
+  grammar(1, "does not", "Tom ___ not like carrots.", ["does", "do", "is"]);
+  grammar(1, "irregular past", "They ___ a big fish last summer.", ["caught", "catch", "catched"]);
+  // L2 (Grade 2) 비교급·최상급, 미래 will, 접속사 and/but/so/or
+  grammar(2, "comparative -er", "An elephant is ___ than a dog.", ["bigger", "big", "biggest"]);
+  grammar(2, "superlative -est", "This is the ___ day of the year.", ["hottest", "hotter", "hot"]);
+  grammar(2, "future will", "Tomorrow, I ___ visit my grandma.", ["will", "was", "did"]);
+  grammar(2, "conjunction but", "I like apples, ___ I don't like bananas.", ["but", "so", "or"]);
+  grammar(2, "conjunction so", "It was raining, ___ we stayed inside.", ["so", "but", "or"]);
+  grammar(2, "comparative -ier", "My bag is ___ than yours.", ["heavier", "heavy", "heaviest"]);
+  grammar(2, "conjunction or", "Do you want milk ___ juice?", ["or", "but", "so"]);
+  grammar(2, "superlative -est", "She is the ___ runner in our class.", ["fastest", "faster", "fast"]);
+  // L3 (Grade 3) because/when, 조동사, 소유대명사
+  grammar(3, "conjunction because", "I wore a coat ___ it was cold.", ["because", "but", "or"]);
+  grammar(3, "conjunction when", "___ I got home, I ate a snack.", ["When", "But", "Or"]);
+  grammar(3, "modal should", "You ___ wear a helmet when you ride a bike.", ["should", "are", "does"]);
+  grammar(3, "possessive pronoun hers", "This book is not mine. It is ___.", ["hers", "her", "she"]);
+  grammar(3, "modal can (request)", "___ I borrow your pencil?", ["Can", "Do", "Am"]);
+  grammar(3, "possessive pronoun ours", "That red bike is ___. We bought it yesterday.", ["ours", "our", "us"]);
+  grammar(3, "modal can (ability)", "Most birds ___ fly, but penguins can't.", ["can", "doesn't", "is"]);
+  grammar(3, "modal must", "We ___ be quiet in the library. It's a rule.", ["must", "did", "were"]);
+  // L4 (Grade 4) 현재완료, 관계대명사
+  grammar(4, "present perfect", "I have ___ this book three times.", ["read", "reading", "reads"]);
+  grammar(4, "present perfect", "She has ___ in Seoul since 2020.", ["lived", "live", "living"]);
+  grammar(4, "relative pronoun who", "The boy ___ won the race is my brother.", ["who", "which", "where"]);
+  grammar(4, "relative pronoun which", "This is the book ___ I told you about.", ["which", "who", "where"]);
+  grammar(4, "present perfect question", "___ you ever seen a whale?", ["Have", "Did", "Are"]);
+  grammar(4, "for vs. since", "We have known each other ___ five years.", ["for", "since", "ago"]);
+  grammar(4, "relative pronoun that", "The cake ___ Mom made was delicious.", ["that", "who", "when"]);
+  grammar(4, "past perfect", "When we arrived, the movie ___ already started.", ["had", "has", "have"]);
+
+  // L5 (Grade 4 이상) 조건문, 수동태, 간접의문문 등 — 새로 추가
+  grammar(5, "first conditional", "If it ___ tomorrow, we will stay home.", ["rains", "will rain", "rained"]);
+  grammar(5, "passive voice", "This letter ___ by my grandmother long ago.", ["was written", "wrote", "is writing"]);
+  grammar(5, "indirect question", "She asked me where ___.", ["I lived", "did I live", "do I live"]);
+  grammar(5, "subject-verb agreement (each)", "Each of the students ___ a pencil.", ["has", "have", "having"]);
+  grammar(5, "gerund after preposition", "I am looking forward to ___ you.", ["seeing", "see", "saw"]);
+  grammar(5, "relative pronoun whose", "He is the boy ___ dog ran away.", ["whose", "who", "which"]);
+  grammar(5, "conjunction although", "___ it was raining, we played outside.", ["Although", "Because", "So"]);
+  grammar(5, "second conditional", "If I ___ a bird, I would fly over the sea.", ["were", "am", "will be"]);
 
   /* =====================================================================
      📖 READING — 레벨당 지문 2개 × 3문항 (모두 창작 지문)
@@ -241,16 +263,16 @@
   passage(0, "My Cat", "BR100L", 0.3,
     "I have a cat. My cat is big. My cat is gray. My cat can jump. My cat likes to nap in the sun.",
     [
-      ["literal detail", "What color is the cat?", ["gray", "black", "white"]],
-      ["literal detail", "What can the cat do?", ["jump", "swim", "read"]],
-      ["literal detail", "Where does the cat nap?", ["in the sun", "in a box", "in the bus"]]
+      ["literal detail", "What color is the cat?", ["gray", "black", "white", "brown"]],
+      ["literal detail", "What can the cat do?", ["jump", "swim", "read", "sing"]],
+      ["literal detail", "Where does the cat nap?", ["in the sun", "in a box", "in the bus", "in the bed"]]
     ]);
   passage(0, "At the Park", "BR50L", 0.4,
     "Sam goes to the park. He sees a red ball. He kicks the ball. The ball goes up, up, up! Sam is happy.",
     [
-      ["literal detail", "What color is the ball?", ["red", "blue", "green"]],
-      ["literal detail", "What does Sam do with the ball?", ["He kicks it.", "He eats it.", "He hides it."]],
-      ["character feeling", "How does Sam feel?", ["happy", "sad", "angry"]]
+      ["literal detail", "What color is the ball?", ["red", "blue", "green", "yellow"]],
+      ["literal detail", "What does Sam do with the ball?", ["He kicks it.", "He eats it.", "He hides it.", "He throws it."]],
+      ["character feeling", "How does Sam feel?", ["happy", "sad", "angry", "sleepy"]]
     ]);
 
   // ---------- L1 (약 150L, AR 약 1.0) ----------
@@ -259,18 +281,18 @@
     "One day, Lily saw a tiny green leaf. \"My seed is growing!\" she said. " +
     "Soon the plant had a yellow flower. Lily was very proud.",
     [
-      ["literal detail", "What did Lily give the seed every day?", ["water", "milk", "juice"]],
-      ["literal detail", "Where was the pot?", ["by the window", "under the bed", "in the car"]],
-      ["sequence", "What grew at the end of the story?", ["a yellow flower", "a red apple", "a tall tree"]]
+      ["literal detail", "What did Lily give the seed every day?", ["water", "milk", "juice", "sun"]],
+      ["literal detail", "Where was the pot?", ["by the window", "under the bed", "in the car", "in the garden"]],
+      ["sequence", "What grew at the end of the story?", ["a yellow flower", "a red apple", "a tall tree", "a tiny green leaf"]]
     ]);
   passage(1, "A Rainy Day", "140L", 1.1,
     "It was a rainy day. Ben could not play outside. He was sad. Then Mom had an idea. " +
     "\"Let's build a fort!\" she said. They used chairs and blankets. " +
     "Ben and Mom read books inside the fort. \"Rainy days are fun!\" said Ben.",
     [
-      ["cause and effect", "Why couldn't Ben play outside?", ["It was raining.", "He was sick.", "It was night."]],
-      ["literal detail", "What did they use to build the fort?", ["chairs and blankets", "boxes and tape", "sticks and rocks"]],
-      ["character change", "How did Ben feel at the end?", ["He had fun.", "He was still sad.", "He was angry."]]
+      ["cause and effect", "Why couldn't Ben play outside?", ["It was raining.", "He was sick.", "It was night.", "Mom said no."]],
+      ["literal detail", "What did they use to build the fort?", ["chairs and blankets", "boxes and tape", "sticks and rocks", "books and pillows"]],
+      ["character change", "How did Ben feel at the end?", ["He had fun.", "He was still sad.", "He was angry.", "He was scared."]]
     ]);
 
   // ---------- L2 (약 350L, AR 약 2.0) ----------
@@ -283,9 +305,9 @@
     "Someone had found it and put it there so she could see it. " +
     "Mina smiled. She decided to help others find lost things, too.",
     [
-      ["literal detail", "Who made Mina's mittens?", ["her grandma", "her teacher", "her friend"]],
-      ["sequence", "What did Mina do first when she got home?", ["She looked in her backpack.", "She walked to school.", "She sat on a bench."]],
-      ["inference", "Why did someone put the mitten on the bench?", ["So Mina could find it", "Because it was dirty", "To keep it for themselves"]]
+      ["literal detail", "Who made Mina's mittens?", ["her grandma", "her teacher", "her friend", "her mom"]],
+      ["sequence", "What did Mina do first when she got home?", ["She looked in her backpack.", "She walked to school.", "She sat on a bench.", "She looked in her coat pockets."]],
+      ["inference", "Why did someone put the mitten on the bench?", ["So Mina could find it", "Because it was dirty", "To keep it for themselves", "Because Mina left it there"]]
     ]);
   passage(2, "Busy Bees", "380L", 2.2,
     "Bees are small, but they do a big job. Bees fly from flower to flower. " +
@@ -294,9 +316,9 @@
     "This helps plants make seeds and fruit. Without bees, we would have fewer apples and berries. " +
     "Bees also use nectar to make honey. They keep the honey in their hive to eat in winter.",
     [
-      ["main idea", "What is this text mostly about?", ["How bees help plants and make honey", "How to build a hive", "Why apples are red"]],
-      ["vocabulary in context", "What is pollen?", ["a yellow powder on flowers", "a sweet drink", "a kind of fruit"]],
-      ["cause and effect", "What would happen without bees?", ["We would have fewer apples and berries.", "Flowers would grow bigger.", "It would rain more."]]
+      ["main idea", "What is this text mostly about?", ["How bees help plants and make honey", "How to build a hive", "Why apples are red", "What flowers smell like"]],
+      ["vocabulary in context", "What is pollen?", ["a yellow powder on flowers", "a sweet drink", "a kind of fruit", "a bee's home"]],
+      ["cause and effect", "What would happen without bees?", ["We would have fewer apples and berries.", "Flowers would grow bigger.", "It would rain more.", "Bees would make more honey."]]
     ]);
 
   // ---------- L3 (약 550L, AR 약 3.0) ----------
@@ -310,9 +332,9 @@
     "By July, the plants were full of bright red tomatoes. Jun shared them with the whole class, " +
     "and Ms. Park said his patience had paid off.",
     [
-      ["literal detail", "Why did Jun choose tomatoes?", ["They were his favorite.", "Ms. Park told him to.", "They grow the fastest."]],
-      ["problem and solution", "How did Jun fix the plants after the storm?", ["He tied them to sticks.", "He planted new seeds.", "He moved them inside."]],
-      ["character trait", "Which word best describes Jun?", ["patient", "lazy", "careless"]]
+      ["literal detail", "Why did Jun choose tomatoes?", ["They were his favorite.", "Ms. Park told him to.", "They grow the fastest.", "He wanted to win a prize."]],
+      ["problem and solution", "How did Jun fix the plants after the storm?", ["He tied them to sticks.", "He planted new seeds.", "He moved them inside.", "He pulled out the weeds."]],
+      ["character trait", "Which word best describes Jun?", ["patient", "lazy", "careless", "bossy"]]
     ]);
   passage(3, "Owls: Hunters of the Night", "580L", 3.2,
     "Most birds sleep at night, but owls are wide awake. Owls are nocturnal, which means they are active at night. " +
@@ -322,9 +344,9 @@
     "Third, an owl's feathers are soft at the edges, so it can fly almost silently. " +
     "Its prey does not hear it coming. Because of these amazing features, owls are some of the best hunters in the animal world.",
     [
-      ["vocabulary in context", "What does 'nocturnal' mean?", ["active at night", "living in snow", "flying very fast"]],
-      ["text structure", "How many special features does the author explain?", ["three", "two", "five"]],
-      ["cause and effect", "Why can owls fly almost silently?", ["Their feathers are soft at the edges.", "They have large eyes.", "They only fly in snow."]]
+      ["vocabulary in context", "What does 'nocturnal' mean?", ["active at night", "living in snow", "flying very fast", "having large eyes"]],
+      ["text structure", "How many special features does the author explain?", ["three", "two", "five", "four"]],
+      ["cause and effect", "Why can owls fly almost silently?", ["Their feathers are soft at the edges.", "They have large eyes.", "They only fly in snow.", "They can hear very well."]]
     ]);
 
   // ---------- L4 (약 720L, AR 약 4.0) ----------
@@ -340,9 +362,9 @@
     "Together, they built a long bridge made of rolled tubes. On contest day, it held forty-two coins and won first place. " +
     "Hana realized that their argument had actually helped them, because combining their ideas made something better than either one alone.",
     [
-      ["literal detail", "Why did Hana want to use paper tubes?", ["She read that tubes are stronger.", "Tubes are easier to tape.", "Leo asked her to."]],
-      ["sequence", "What happened right after they tested both ideas?", ["Leo suggested combining them.", "They won the contest.", "They stopped working together."]],
-      ["theme", "What is the main lesson of the story?", ["Working together can create better ideas.", "Paper is a weak material.", "Winning is the most important thing."]]
+      ["literal detail", "Why did Hana want to use paper tubes?", ["She read that tubes are stronger.", "Tubes are easier to tape.", "Leo asked her to.", "Tubes look more beautiful."]],
+      ["sequence", "What happened right after they tested both ideas?", ["Leo suggested combining them.", "They won the contest.", "They stopped working together.", "Hana's bridge bent under three coins."]],
+      ["theme", "What is the main lesson of the story?", ["Working together can create better ideas.", "Paper is a weak material.", "Winning is the most important thing.", "Always trust only your own idea."]]
     ]);
   passage(4, "Why Do Leaves Change Color?", "750L", 4.2,
     "In the fall, many trees turn bright red, orange, and yellow. But where do these colors come from? " +
@@ -353,9 +375,9 @@
     "Some trees, such as maples, also make new red colors in the fall. " +
     "Eventually the leaves dry out and drop to the ground, and the tree waits for spring.",
     [
-      ["main idea", "What is the main idea of this text?", ["Leaves change color when chlorophyll breaks down in fall.", "Maple trees are the most beautiful trees.", "Trees need water in the winter."]],
-      ["vocabulary in context", "In this text, 'plentiful' means ___.", ["there is a lot of it", "it is very colorful", "it is hard to find"]],
-      ["inference", "Why can we see yellow and orange only in the fall?", ["The green color no longer hides them.", "Trees paint new colors every fall.", "The sun turns leaves yellow."]]
+      ["main idea", "What is the main idea of this text?", ["Leaves change color when chlorophyll breaks down in fall.", "Maple trees are the most beautiful trees.", "Trees need water in the winter.", "Leaves fall because the wind blows."]],
+      ["vocabulary in context", "In this text, 'plentiful' means ___.", ["there is a lot of it", "it is very colorful", "it is hard to find", "it is very old"]],
+      ["inference", "Why can we see yellow and orange only in the fall?", ["The green color no longer hides them.", "Trees paint new colors every fall.", "The sun turns leaves yellow.", "Yellow leaves grow only in fall."]]
     ]);
 
   // ---------- L5 (약 850L, AR 약 4.8) ----------
@@ -372,9 +394,9 @@
     "\"Now we've both seen it.\" Grandpa smiled and squeezed his shoulder. " +
     "Daniel understood that the memory they shared was even more special than the comet itself.",
     [
-      ["literal detail", "Why was Daniel disappointed at first?", ["Clouds covered the sky.", "He missed the date.", "His grandfather was asleep."]],
-      ["figurative language", "The comet's tail is compared to ___.", ["a brushstroke of silver paint", "a river of water", "a burning candle"]],
-      ["theme", "What does Daniel realize at the end?", ["Sharing the moment with Grandpa mattered most.", "Comets are dangerous to watch.", "Weather maps are always wrong."]]
+      ["literal detail", "Why was Daniel disappointed at first?", ["Clouds covered the sky.", "He missed the date.", "His grandfather was asleep.", "The comet was too far away."]],
+      ["figurative language", "The comet's tail is compared to ___.", ["a brushstroke of silver paint", "a river of water", "a burning candle", "a shooting star"]],
+      ["theme", "What does Daniel realize at the end?", ["Sharing the moment with Grandpa mattered most.", "Comets are dangerous to watch.", "Weather maps are always wrong.", "He should have stayed home."]]
     ]);
   passage(5, "The Great Monarch Journey", "870L", 5.0,
     "Every autumn, millions of monarch butterflies begin one of the most remarkable journeys in the animal kingdom. " +
@@ -387,10 +409,11 @@
     "has disappeared from many fields. To help, people across North America are planting milkweed in gardens and schoolyards, " +
     "creating a chain of 'butterfly stops' along the migration route.",
     [
-      ["main idea", "What is this text mainly about?", ["The long migration of monarchs and how people help them", "How to grow a garden in Mexico", "Why caterpillars eat leaves"]],
-      ["inference", "Why are scientists amazed by the migration?", ["The butterflies have never made the trip before.", "Monarchs fly only at night.", "The butterflies are very large."]],
-      ["author's purpose", "Why does the author mention milkweed?", ["To explain one way people can help monarchs", "To describe what the trees in Mexico look like", "To show that monarchs eat many plants"]]
+      ["main idea", "What is this text mainly about?", ["The long migration of monarchs and how people help them", "How to grow a garden in Mexico", "Why caterpillars eat leaves", "Why butterflies are orange"]],
+      ["inference", "Why are scientists amazed by the migration?", ["The butterflies have never made the trip before.", "Monarchs fly only at night.", "The butterflies are very large.", "They travel faster than birds."]],
+      ["author's purpose", "Why does the author mention milkweed?", ["To explain one way people can help monarchs", "To describe what the trees in Mexico look like", "To show that monarchs eat many plants", "To explain how monarchs find their way"]]
     ]);
 
   window.QUESTION_BANK = bank;
+  window.QUESTION_BANK_VERSION = 2;
 })();

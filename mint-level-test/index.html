@@ -269,6 +269,13 @@ table.plain th { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
   background: #fff; color: var(--mint-900); font: inherit; font-weight: 800; cursor: pointer;
 }
 .tab[aria-selected="true"] { background: var(--mint-600); border-color: var(--mint-600); color: #fff; }
+.model-list { margin-top: 12px; display: grid; gap: 8px; }
+.model-list .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; }
+.model-list code { font-weight: 800; color: var(--mint-900); }
+.override-card { border: 2px solid var(--leaf); background: #f9fdf0; }
+.override-card select { max-width: 420px; }
+.override-card th { width: 90px; }
 .ai-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .ai-bar .pill { font-size: 0.95rem; padding: 6px 14px; }
 .sms-card textarea { min-height: 110px; font-size: 0.95rem; }
@@ -513,7 +520,9 @@ table.plain th { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
         <div class="btn-row">
           <button class="btn btn-primary" type="button" id="btnSaveModels">💾 저장</button>
           <button class="btn btn-soft" type="button" id="btnResetModels">↩️ 기본값</button>
+          <button class="btn btn-soft" type="button" id="btnListModels">🔎 사용 가능한 모델 확인</button>
         </div>
+        <div id="modelList" class="model-list" hidden></div>
         <p class="status-line" id="modelStatus" role="status"></p>
       </div>
 
@@ -807,7 +816,7 @@ class GeminiError extends Error {
   }
 }
 
-function createGeminiClient({ limiter, getKey, getModels, fetchImpl }) {
+function createGeminiClient({ limiter, getKey, getModels, fetchImpl, retryDelayMs = 1500 }) {
 
   // 오류 종류 → 원장님께 보여줄 한국어 안내
   function describeError(err) {
@@ -822,7 +831,7 @@ function createGeminiClient({ limiter, getKey, getModels, fetchImpl }) {
       case "daily-local": return `🌙 오늘 사용할 수 있는 무료 AI 호출을 모두 썼습니다. ${reset} 이후 AI 판정이 가능합니다.`;
       case "model":       return "🤖 모델 이름을 찾을 수 없습니다(404). ⚙️ 정원 관리 → AI 모델 이름을 확인해 주세요.";
       case "bad-request": return `📝 요청 형식 오류(${info.status || 400}). 모델 이름이나 설정을 확인해 주세요.`;
-      case "server":      return `🛠️ Google 서버가 일시적으로 응답하지 않습니다(${info.status || "5xx"}). 잠시 후 직접 다시 시도해 주세요.`;
+      case "server":      return `🛠️ Google AI 서버가 지금 바빠요(${info.status || "5xx"}). 무료 모델은 사용하는 사람이 많을 때 이렇게 될 수 있어요. 가벼운 모델로도 한 번 시도했지만 응답이 없었습니다. 10~30분 뒤 '🤖 AI 판정 받기'를 다시 눌러 주세요. 계속되면 ⚙️ 정원 관리 → '🔎 사용 가능한 모델 확인'에서 다른 모델을 골라 보세요.`;
       case "parse":       return "🧩 AI 응답을 해석하지 못했습니다.";
       default:            return "알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
     }
@@ -916,7 +925,11 @@ function createGeminiClient({ limiter, getKey, getModels, fetchImpl }) {
   const JUDGE_SYSTEM = [
     "You are an experienced US elementary reading specialist. Estimate levels conservatively from the given data only. Return ranges, not single points.",
     "The data comes from a short adaptive placement test for a Korean EFL child (max 10 items per area; phonics is teacher-observed oral reading).",
-    "Level scale: L0=Kindergarten early, L1=Grade 1, L2=Grade 2, L3=Grade 3, L4=Grade 4, L5=above Grade 4.",
+    "Korean EFL children usually read well below their Korean school grade; never infer level from school grade or months of study.",
+    "Multiple-choice items allow guessing (chanceOfGuessing); discount lucky guesses.",
+    "Use localEstimate as the anchor: your ar range must overlap it and stay within 0.5 of it.",
+    "If teacherConfirmedLevel is present, it is final: make every level, range, summary and recommendation consistent with it.",
+    "Item level scale: L0=Kindergarten, L1=Grade 1, L2=Grade 2, L3=Grade 3, L4=Grade 4, L5=above Grade 4. Phonics levels are decoding stages, not grades.",
     "recommendedClass must be exactly one of the class names provided in the data.",
     "journeysStart uses the form 'Kindergarten, Unit 1' or 'Grade 2, Unit 1'.",
     "Lexile values are strings such as 'BR200L', '150L', '450L'. ar.min and ar.max are numbers with one decimal, min <= max.",
@@ -981,6 +994,17 @@ function createGeminiClient({ limiter, getKey, getModels, fetchImpl }) {
       const j = await ask(choice.modelKey);
       if (validateJudgement(j)) return { ok: true, result: j, modelKey: choice.modelKey, retried: false };
     } catch (e) {
+      // Google 서버가 바쁠 때(5xx): 기본 모델이었다면 가벼운 모델로 딱 1번만 바꿔서 시도
+      if (e instanceof GeminiError && e.kind === "server" && choice.modelKey === "main" && limiter.canCall("lite").ok) {
+        await new Promise(r => setTimeout(r, retryDelayMs));
+        try {
+          const j2 = await ask("lite");
+          if (validateJudgement(j2)) return { ok: true, result: j2, modelKey: "lite", retried: true };
+          return { ok: false, error: new GeminiError("parse") };
+        } catch (e2) {
+          return { ok: false, error: e2 };
+        }
+      }
       // 네트워크·key·한도 오류는 재시도하지 않음 (요금·한도 보호)
       if (!(e instanceof GeminiError) || e.kind !== "parse") return { ok: false, error: e };
     }
@@ -995,7 +1019,25 @@ function createGeminiClient({ limiter, getKey, getModels, fetchImpl }) {
     }
   }
 
-  return { call, extractText, testConnection, generateJson, describeError, judge, validateJudgement };
+  // 🔎 이 key로 쓸 수 있는 모델 목록 (판정 호출이 아니라 사용량에 포함되지 않음)
+  async function listModels() {
+    const key = getKey();
+    if (!key) throw new GeminiError("no-key");
+    let res;
+    try {
+      res = await fetchImpl(API_BASE.replace(/\/$/, "") + "?pageSize=200", { method: "GET", headers: { "x-goog-api-key": key } });
+    } catch (e) { throw new GeminiError("network"); }
+    if (res.status === 401 || res.status === 403 || res.status === 400) throw new GeminiError("auth", { status: res.status });
+    if (res.status >= 500) throw new GeminiError("server", { status: res.status });
+    if (!res.ok) throw new GeminiError("bad-request", { status: res.status });
+    const data = await res.json();
+    return (data.models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map(m => ({ id: String(m.name || "").replace(/^models\//, ""), label: m.displayName || "" }))
+      .filter(m => /flash/i.test(m.id) && !/image|tts|audio|live|embedding/i.test(m.id));
+  }
+
+  return { call, extractText, testConnection, generateJson, describeError, judge, validateJudgement, listModels };
 }
 
 
@@ -1031,6 +1073,14 @@ function createMockFetch(mode) {
     if (mode === "400") return reply(400, { error: { status: "INVALID_ARGUMENT", message: "API key not valid." } });
     if (mode === "404") return reply(404, { error: { status: "NOT_FOUND" } });
     if (mode === "500") return reply(503, { error: { status: "UNAVAILABLE" } });
+    if (opts.method === "GET") {
+      return reply(200, { models: [
+        { name: "models/gemini-3.8-flash", displayName: "Gemini Flash (sample)", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/gemini-3.5-flash-lite", displayName: "Gemini Flash-Lite (sample)", supportedGenerationMethods: ["generateContent"] }
+      ] });
+    }
+    // ?mock=503main : 기본 모델만 바쁜 상황 (가벼운 모델로 넘어가는지 확인)
+    if (mode === "503main" && /flash:generateContent/.test(url) && !/lite/.test(url)) return reply(503, { error: { status: "UNAVAILABLE" } });
     const body = JSON.parse(opts.body);
     const wantsJson = body.generationConfig && body.generationConfig.responseMimeType === "application/json";
     const text = mode === "badjson" ? "{ not valid json" : (wantsJson ? JSON.stringify(MOCK_JUDGEMENT) : "OK");
@@ -1052,35 +1102,57 @@ const GeminiClient = createGeminiClient({
 /* =====================================================================
    🌱 TestEngine — 적응형 테스트 진행 규칙 (화면과 분리된 순수 계산)
    - 영역 순서: Phonics → Vocabulary → Grammar → Reading
-   - 학년으로 시작 레벨 결정 (예비초 L0, 1학년 L1 … 4학년 L4, 학습 경력 24개월 이상이면 +1)
-   - 한 레벨에서 3문항 이상 풀면 정답률 확인 (독해는 지문 1개 끝날 때마다)
-       · 80% 이상 → 한 단계 위로
-       · 40% 이하 → 한 단계 아래로 (그 레벨 "실패" 1회)
-       · 그 사이  → 같은 레벨 계속, 5문항(독해는 지문 2개)이면 "이 레벨이 맞다"로 종료
-   - 같은 레벨에서 2번 실패하면 그 영역 종료 (아이가 지치지 않도록)
-   - 이미 통과한 레벨로 내려가게 되면 바로 종료 (통과 레벨 = 도달 레벨)
+   - 시작 레벨은 "영어 학습 경력" 기준으로 낮게 잡습니다. (한국 학년 ≠ 미국 학년)
+       학습 12개월 미만 L0 · 12~29개월 L1 · 30~47개월 L2 · 48개월 이상 L3
+       (단, 학년보다 높게 시작하지 않음. 경력을 모르면 예비초 L0, 그 외 L1)
+   - 보기 3개 문제는 찍어도 33%는 맞기 때문에, "찍어서 맞힌 몫"을 빼고 판단합니다.
+   - 한 레벨에서 4문항(파닉스 3문항) 이상 풀면 확인 (독해는 지문 1개 끝날 때마다)
+       · 실제 실력 70% 이상 (보기 3개 기준 4/4, 5/6) → 한 단계 위로
+       · 실제 실력 25% 이하 (보기 3개 기준 2/4 이하, 파닉스 40% 이하) → 한 단계 아래로
+       · 그 사이 → 같은 레벨 계속, 6문항(독해는 지문 2개)이면 종료
+   - 같은 레벨에서 2번 어려워하면 그 영역 종료 (아이가 지치지 않도록)
    - 영역당 최대 10문항, 전체 40분이 지나면 남은 영역은 건너뜀
+   - 최종 레벨은 Scorer가 레벨별 응답을 모두 모아 계산합니다.
    ===================================================================== */
 const TestEngine = (() => {
   const AREAS = ["phonics", "vocabulary", "grammar", "reading"];
   const MAX_PER_AREA = 10;
-  const MIN_CHECK = 3;
-  const MAX_VISIT = 5;
+  const MIN_CHECK = { phonics: 3, vocabulary: 4, grammar: 4 };
+  const MAX_VISIT = 6;
   const MAX_PASSAGES_PER_VISIT = 2;
-  const PASS_RATE = 0.8;
-  const FAIL_RATE = 0.4;
+  const PASS_SKILL = 0.7;                       // 찍기 보정 후 실력 70% 이상이면 통과
+  const FAIL_SKILL = { phonics: 0.4, other: 0.25 };
   const MAX_FAILS = 2;
   const TIME_LIMIT_MS = 40 * 60 * 1000;
+  const BANK_VERSION = 2;
 
   function startLevel(grade, months) {
-    let lv = grade === "pre" ? 0 : Number(grade) || 0;
-    if (Number(months) >= 24) lv += 1;
-    return Math.max(0, Math.min(5, lv));
+    const gradeCap = { pre: 1, 1: 1, 2: 2, 3: 3, 4: 3 }[grade] ?? 1;
+    const m = months === null || months === undefined || months === "" ? null : Number(months);
+    let byMonths;
+    if (m === null || isNaN(m)) byMonths = grade === "pre" ? 0 : 1;
+    else if (m < 12) byMonths = 0;
+    else if (m < 30) byMonths = 1;
+    else if (m < 48) byMonths = 2;
+    else byMonths = 3;
+    return Math.max(0, Math.min(gradeCap, byMonths));
+  }
+
+  // 찍어서 맞힐 확률: 소리 내어 읽기는 0, 객관식은 1/보기 수
+  function chanceOf(item) {
+    if (item.type === "read-aloud") return 0;
+    return 1 / Math.max(2, (item.choices || []).length || 3);
+  }
+  // 찍기 보정한 실력 (0~1)
+  function trueSkill(correct, attempts, chanceSum) {
+    if (!attempts) return 0;
+    const raw = correct / attempts, g = chanceSum / attempts;
+    return Math.max(0, Math.min(1, (raw - g) / (1 - g)));
   }
 
   function newArea(name, level) {
     return { name, level, startLevel: level, count: 0, passed: [], fails: {},
-             visit: { level, attempts: 0, correct: 0, passages: 0 },
+             visit: { level, attempts: 0, correct: 0, chance: 0, passages: 0 },
              byLevel: {}, done: false, endReason: null, reached: null };
   }
 
@@ -1088,7 +1160,7 @@ const TestEngine = (() => {
     const sl = startLevel(profile.grade, profile.months);
     return {
       id: "s" + now.toString(36),
-      profile, createdAt: now, startLevel: sl,
+      profile, createdAt: now, startLevel: sl, bankVersion: BANK_VERSION,
       elapsedMs: 0, lastTick: now, paused: false,
       areaIdx: 0, phase: "intro",               // intro | question | done
       areas: AREAS.map(a => newArea(a, sl)),
@@ -1114,7 +1186,7 @@ const TestEngine = (() => {
     if (a.endReason === "ceiling") return 5;
     const cands = [...a.passed];
     const v = a.visit;
-    if (v.attempts >= 2 && v.correct / v.attempts >= 0.6) cands.push(v.level);
+    if (v.attempts >= 2 && trueSkill(v.correct, v.attempts, v.chance || 0) >= 0.5) cands.push(v.level);
     if (cands.length) return Math.max(...cands);
     return Math.max(0, a.level - 1);
   }
@@ -1144,7 +1216,7 @@ const TestEngine = (() => {
 
   function setLevel(a, level) {
     a.level = level;
-    a.visit = { level, attempts: 0, correct: 0, passages: 0 };
+    a.visit = { level, attempts: 0, correct: 0, chance: 0, passages: 0 };
   }
 
   // 지금 풀 문제 (없으면 골라서 정함). 문제가 떨어지면 영역을 끝냄.
@@ -1184,11 +1256,13 @@ const TestEngine = (() => {
     const a = area(s);
     s.responses.push({ id: item.id, area: item.area, level: item.level, skill: item.skill, type: item.type,
                        correct: !!correct, choice: extra.choice ?? null, retries: extra.retries || 0,
+                       chance: chanceOf(item),
                        passage: item.passage ? { id: item.passage.id, lexile: item.passage.lexile, ar: item.passage.ar } : null });
     s.usedIds.push(item.id);
     s.currentId = null;
     a.count += 1;
     a.visit.attempts += 1;
+    a.visit.chance += chanceOf(item);
     if (correct) a.visit.correct += 1;
     const bl = a.byLevel[item.level] = a.byLevel[item.level] || { attempts: 0, correct: 0 };
     bl.attempts += 1;
@@ -1197,14 +1271,15 @@ const TestEngine = (() => {
     if (s.elapsedMs >= TIME_LIMIT_MS) s.timeUp = true;
 
     const isReading = a.name === "reading";
-    const checkpoint = isReading ? s.queue.length === 0 : a.visit.attempts >= MIN_CHECK;
+    const checkpoint = isReading ? s.queue.length === 0 : a.visit.attempts >= (MIN_CHECK[a.name] || 4);
     if (checkpoint) {
-      const acc = a.visit.correct / a.visit.attempts;
-      if (acc >= PASS_RATE) {
+      const skill = trueSkill(a.visit.correct, a.visit.attempts, a.visit.chance);
+      const failAt = a.name === "phonics" ? FAIL_SKILL.phonics : FAIL_SKILL.other;
+      if (skill >= PASS_SKILL) {
         if (!a.passed.includes(a.level)) a.passed.push(a.level);
         if (a.level >= 5) return endArea(s, "ceiling");
         setLevel(a, a.level + 1);
-      } else if (acc <= FAIL_RATE) {
+      } else if (skill <= failAt) {
         a.fails[a.level] = (a.fails[a.level] || 0) + 1;
         if (a.fails[a.level] >= MAX_FAILS) return endArea(s, "fail2");
         if (a.level === 0) return endArea(s, "floor");
@@ -1240,48 +1315,117 @@ const TestEngine = (() => {
     return Math.round(((s.areaIdx + within) / s.areas.length) * 100);
   }
 
-  return { AREAS, MAX_PER_AREA, TIME_LIMIT_MS, startLevel, createSession, beginArea, currentItem,
-           answer, pause, resume, stopNow, progress };
+  return { AREAS, MAX_PER_AREA, TIME_LIMIT_MS, BANK_VERSION, startLevel, createSession, beginArea, currentItem,
+           answer, pause, resume, stopNow, progress, trueSkill };
 })();
 
 
 /* =====================================================================
-   📊 Scorer — AI 없이 계산하는 로컬 추정 (백업용) + AI에게 보낼 자료 정리
-   - 도달 레벨 → AR / Lexile 대략 범위
+   📊 Scorer — 레벨 계산 (AI 없이도 동작하는 기본 채점)
+   - 레벨별로 모든 응답을 모아 "찍어서 맞힌 몫"을 빼고 실력을 계산합니다.
+   - 영역 점수 = 시작 레벨 아래는 아는 것으로 보고 + 레벨마다 (보정된 정답률)을 더함
+       예) L0 완벽 + L1 보정 실력 40% → 1.4 = Grade 1 중반 → Journeys 1.3
+   - 전체 레벨 = 독해 50% + 어휘 25% + 문법 25% (독해보다 0.3 이상 높게 나오지 않게 제한)
+   - 파닉스는 학년과 1:1로 맞지 않아 전체 레벨 계산에서 제외하고 단계로 보여줍니다.
    - AI에게는 학년·학습 경력·점수만 보냅니다. (이름·닉네임·메모·이전 교재는 보내지 않음)
    ===================================================================== */
 const Scorer = (() => {
-  const LEVEL_MAP = [
-    { ar: [0.0, 0.5], lexile: ["BR", "BR200L"],  label: "K 초" },
-    { ar: [0.5, 1.5], lexile: ["BR200L", "200L"], label: "Grade 1" },
-    { ar: [1.5, 2.5], lexile: ["200L", "450L"],  label: "Grade 2" },
-    { ar: [2.5, 3.5], lexile: ["450L", "650L"],  label: "Grade 3" },
-    { ar: [3.5, 4.5], lexile: ["650L", "800L"],  label: "Grade 4" },
-    { ar: [4.5, null], lexile: ["800L", null],   label: "Grade 4+" }
-  ];
   const AREA_KO = { phonics: "파닉스", vocabulary: "어휘", grammar: "문법", reading: "독해" };
   const GRADE_EN = { pre: "Pre-K (age 6-7, before Grade 1)", 1: "Grade 1", 2: "Grade 2", 3: "Grade 3", 4: "Grade 4" };
+  const PHONICS_STAGE = ["알파벳 소리", "CVC 단모음", "Blends·Digraphs", "장모음 (silent e·vowel team)", "R-controlled", "다음절 단어"];
+  const WEIGHTS = { reading: 0.5, vocabulary: 0.25, grammar: 0.25 };
+  // 문제은행 1판(2026-11) 기록의 어휘·문법 레벨을 2판 기준으로 바꾸는 표
+  const OLD_REMAP = { 0: 0, 1: 1, 2: 1, 3: 2, 4: 3, 5: 4 };
+  // AR ↔ Lexile 대략 환산표 (공개된 일반 환산 자료 기준의 근삿값)
+  const AR_LEXILE = [[0, -350], [0.5, -150], [1.0, 50], [1.4, 200], [1.7, 300], [2.1, 400], [2.5, 500],
+                     [3.0, 600], [3.6, 700], [4.3, 800], [5.0, 900], [5.7, 1000], [6.5, 1080]];
 
-  function summarize(session) {
-    const areas = {};
-    for (const a of session.areas) {
-      const attempts = Object.values(a.byLevel).reduce((n, b) => n + b.attempts, 0);
-      const correct = Object.values(a.byLevel).reduce((n, b) => n + b.correct, 0);
-      const missed = session.responses.filter(r => r.area === a.name && !r.correct).map(r => r.skill);
-      areas[a.name] = { reached: a.reached, startLevel: a.startLevel, endReason: a.endReason, attempts, correct,
-                        byLevel: a.byLevel, missedSkills: [...new Set(missed)] };
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  // 응답 정리 (옛 기록은 레벨을 2판 기준으로 변환)
+  function normResponses(record) {
+    const old = record.bankVersion !== 2;
+    return (record.responses || []).map(r => ({
+      ...r,
+      level: old && (r.area === "vocabulary" || r.area === "grammar") ? OLD_REMAP[r.level] : r.level,
+      chance: typeof r.chance === "number" ? r.chance : (r.type === "read-aloud" ? 0 : 1 / 3)
+    }));
+  }
+
+  // 한 영역의 점수 (0~6, 레벨 단위)
+  function areaScore(rs) {
+    if (!rs.length) return null;
+    const st = {};
+    rs.forEach(r => {
+      const s = st[r.level] = st[r.level] || { n: 0, c: 0, g: 0 };
+      s.n += 1; s.g += r.chance; if (r.correct) s.c += 1;
+    });
+    const levels = Object.keys(st).map(Number).sort((a, b) => a - b);
+    let score = levels[0];   // 처음 푼 레벨 아래는 아는 것으로 봄
+    let prev = 1;
+    for (let L = levels[0]; L <= 5 && st[L]; L++) {
+      const s = st[L];
+      let skill = TestEngine.trueSkill(s.c, s.n, s.g);
+      skill *= s.n / (s.n + 0.5);          // 문항이 적을수록 보수적으로
+      skill = Math.min(skill, prev);        // 위 레벨이 아래 레벨보다 높게 나오지 않게
+      score += skill; prev = skill;
     }
-    return areas;
+    return r1(score);
   }
 
-  // 대표 레벨: 독해가 있으면 독해, 없으면 어휘·문법 평균(내림)
-  function baseLevel(areas) {
-    if (areas.reading && areas.reading.reached !== null) return areas.reading.reached;
-    const vg = ["vocabulary", "grammar"].map(k => areas[k] && areas[k].reached).filter(v => v !== null && v !== undefined);
-    if (vg.length) return Math.floor(vg.reduce((x, y) => x + y, 0) / vg.length);
-    if (areas.phonics && areas.phonics.reached !== null) return Math.min(1, areas.phonics.reached);
-    return null;
+  // 점수 → 미국 학년 환산 (파닉스는 단계 2개 = 1학년)
+  function toGrade(area, score) {
+    if (score === null) return null;
+    return r1(area === "phonics" ? score / 2 : score);
   }
+
+  function gradeText(ge) {
+    if (ge === null || ge === undefined) return "미실시";
+    if (ge >= 5) return "Grade 4 이상";
+    const g = Math.floor(ge), f = ge - g;
+    const part = f < 0.34 ? "초반" : f < 0.67 ? "중반" : "후반";
+    return g === 0 ? `K ${part}` : `Grade ${g} ${part} (${ge.toFixed(1)})`;
+  }
+
+  // Journeys 단원 (K는 10단원, 1~4학년은 6단원)
+  function journeysOf(ge) {
+    if (ge === null || ge === undefined) return null;
+    if (ge < 1) { const u = clamp(Math.floor(ge * 10) + 1, 1, 10); return { code: `K.${u}`, label: `Kindergarten, Unit ${u}` }; }
+    if (ge >= 5) return { code: "4.6+", label: "Grade 4, Unit 6 이상" };
+    const g = Math.floor(ge), u = clamp(Math.floor((ge - g) * 6) + 1, 1, 6);
+    return { code: `${g}.${u}`, label: `Grade ${g}, Unit ${u}` };
+  }
+  function geFromJourneys(code) {
+    if (!code) return null;
+    if (code === "4.6+") return 5;
+    const m = /^(K|\d)\.(\d+)$/.exec(code);
+    if (!m) return null;
+    if (m[1] === "K") return r1((Number(m[2]) - 1) / 10 + 0.05);
+    return r1(Number(m[1]) + (Number(m[2]) - 1) / 6 + 1 / 12);
+  }
+  const JOURNEYS_CODES = [
+    ...Array.from({ length: 10 }, (_, i) => `K.${i + 1}`),
+    ...[1, 2, 3, 4].flatMap(g => Array.from({ length: 6 }, (_, i) => `${g}.${i + 1}`)),
+    "4.6+"
+  ];
+
+  function arRange(ge) {
+    if (ge === null || ge === undefined) return null;
+    return { min: r1(Math.max(0, ge - 0.3)), max: r1(Math.max(0.2, ge + 0.2)) };
+  }
+  function lexileOf(ar) {
+    let v = AR_LEXILE[AR_LEXILE.length - 1][1];
+    for (let i = 1; i < AR_LEXILE.length; i++) {
+      const [a0, l0] = AR_LEXILE[i - 1], [a1, l1] = AR_LEXILE[i];
+      if (ar <= a1) { v = l0 + (l1 - l0) * (ar - a0) / (a1 - a0); break; }
+    }
+    v = Math.round(v / 10) * 10;
+    if (v <= -10) return `BR${-v}L`;
+    if (v < 10) return "BR";
+    return `${v}L`;
+  }
+  function lexileRange(ar) { return ar ? { min: lexileOf(ar.min), max: lexileOf(ar.max) } : null; }
 
   function pickClass(arValue, classes) {
     if (arValue === null || arValue === undefined) return null;
@@ -1290,50 +1434,76 @@ const Scorer = (() => {
     return found;
   }
 
-  function localEstimate(session, classes) {
-    const areas = summarize(session);
-    const lv = baseLevel(areas);
-    if (lv === null) return { areas, level: null, ar: null, lexile: null, recommendedClass: null, journeys: "" };
-    const m = LEVEL_MAP[lv];
-    const arMid = m.ar[1] === null ? m.ar[0] + 0.3 : (m.ar[0] + m.ar[1]) / 2;
-    const cls = pickClass(arMid, classes);
-    return { areas, level: lv,
-             ar: { min: m.ar[0], max: m.ar[1] }, lexile: { min: m.lexile[0], max: m.lexile[1] },
-             recommendedClass: cls ? `${cls.emoji} ${cls.name}` : null, journeys: cls ? cls.journeys : "" };
+  function phonicsStageText(score) {
+    if (score === null) return "미실시";
+    if (score >= 5.8) return "다음절 단어까지 안정적";
+    const idx = clamp(Math.floor(score), 0, 5);
+    return `${PHONICS_STAGE[idx]} 익히는 중`;
   }
 
-  // 로컬 강점/보완점: 맞힌 skill(높은 레벨 우선) / 틀린 skill
+  // 📐 기록 하나를 채점 (원장 확정 레벨이 있으면 그것을 우선)
+  function analyze(record, classes) {
+    const rs = normResponses(record);
+    const meta = (record.local && record.local.areas) || {};
+    const ov = record.override || {};
+    const areas = {};
+    for (const k of Object.keys(AREA_KO)) {
+      const ars = rs.filter(r => r.area === k);
+      const score = areaScore(ars);
+      let ge = toGrade(k, score);
+      const overridden = !!ov[k];
+      if (overridden) ge = geFromJourneys(ov[k]);
+      const m = meta[k] || {};
+      areas[k] = {
+        score, ge, overridden,
+        levelText: k === "phonics" && !overridden
+          ? (score === null ? "미실시" : `${phonicsStageText(score)} · ${gradeText(ge)}`)
+          : gradeText(ge),
+        attempts: ars.length, correct: ars.filter(r => r.correct).length,
+        missedSkills: [...new Set(ars.filter(r => !r.correct).map(r => r.skill))],
+        endReason: m.endReason || null, startLevel: m.startLevel
+      };
+    }
+    // 전체 레벨
+    let ge = null;
+    const tested = Object.keys(WEIGHTS).filter(k => areas[k].ge !== null);
+    if (tested.length) {
+      const wsum = tested.reduce((n, k) => n + WEIGHTS[k], 0);
+      ge = tested.reduce((n, k) => n + WEIGHTS[k] * areas[k].ge, 0) / wsum;
+      if (areas.reading.ge !== null) ge = Math.min(ge, areas.reading.ge + 0.3);
+    } else if (areas.phonics.ge !== null) {
+      ge = areas.phonics.ge;
+    }
+    const overallOverridden = !!ov.overall;
+    if (overallOverridden) ge = geFromJourneys(ov.overall);
+    ge = ge === null ? null : r1(ge);
+    const ar = arRange(ge);
+    const cls = ar ? pickClass((ar.min + ar.max) / 2, classes) : null;
+    return {
+      version: 2, areas, ge, overallOverridden, gradeText: gradeText(ge),
+      ar, lexile: lexileRange(ar), journeys: journeysOf(ge),
+      recommendedClass: cls ? `${cls.emoji} ${cls.name}` : null
+    };
+  }
+
+  // 테스트 직후 저장용 (진행 정보만 보관, 레벨은 볼 때마다 다시 계산)
+  function localEstimate(session, classes) {
+    const meta = {};
+    for (const a of session.areas) meta[a.name] = { endReason: a.endReason, startLevel: a.startLevel, reached: a.reached };
+    const rec = { responses: session.responses, bankVersion: session.bankVersion, local: { areas: meta } };
+    const res = analyze(rec, classes);
+    Object.keys(meta).forEach(k => { res.areas[k].reached = meta[k].reached; });
+    return res;
+  }
+
+  // 로컬 강점/보완점: 맞힌 skill(높은 레벨 우선) / 틀린 skill(낮은 레벨 우선)
   function localStrengthsGaps(record, area) {
-    const rs = record.responses.filter(r => r.area === area);
+    const rs = normResponses(record).filter(r => r.area === area);
     const strengths = [...new Set(rs.filter(r => r.correct).sort((a, b) => b.level - a.level).map(r => r.skill))].slice(0, 3);
     const gaps = [...new Set(rs.filter(r => !r.correct).sort((a, b) => a.level - b.level).map(r => r.skill))].slice(0, 3);
     return { strengths, gaps };
   }
 
-  function levelText(reached) {
-    return reached === null || reached === undefined ? "미실시" : `L${reached} (${LEVEL_MAP[reached].label})`;
-  }
-
-  // AI 없이 만드는 학부모용 요약
-  function localSummary(record) {
-    const L = record.local;
-    const tested = Object.keys(AREA_KO).filter(k => L.areas[k] && L.areas[k].reached !== null);
-    if (!tested.length) return "응답한 문항이 적어 수준을 추정하기 어렵습니다. 상담 시 추가로 확인하겠습니다.";
-    const parts = tested.map(k => `${AREA_KO[k]} ${LEVEL_MAP[L.areas[k].reached].label}`);
-    const sorted = tested.slice().sort((a, b) => L.areas[b].reached - L.areas[a].reached);
-    const best = sorted[0], weak = sorted[sorted.length - 1];
-    const lines = [`이번 레벨 테스트에서 ${parts.join(", ")} 수준으로 확인되었습니다.`];
-    if (L.areas[best].reached !== L.areas[weak].reached) {
-      lines.push(`${AREA_KO[best]} 영역이 가장 안정적이며, ${AREA_KO[weak]} 영역을 보완하면 더 고르게 성장할 수 있어요.`);
-    } else {
-      lines.push("영역별 실력이 고르게 자라고 있어요.");
-    }
-    if (L.ar) lines.push(`현재 AR ${Report.fmtAr(L.ar.min, L.ar.max)}, Lexile ${Report.fmtLexile(L.lexile.min, L.lexile.max)} 범위의 책을 편안하게 읽을 수 있을 것으로 예상됩니다.`);
-    if (L.recommendedClass) lines.push(`${L.recommendedClass}에서 Journeys ${L.journeys} 과정으로 시작하기를 추천드립니다.`);
-    return lines.join(" ");
-  }
-
-  // AI 없이 만드는 원장용 지도 포인트
   function localTeacherNotes(record) {
     const notes = [];
     for (const k of Object.keys(AREA_KO)) {
@@ -1346,41 +1516,48 @@ const Scorer = (() => {
 
   // 🤖 AI에게 보낼 자료 — 개인 정보(이름·닉네임·메모·이전 교재)는 넣지 않습니다.
   function buildAiPayload(record, classes) {
+    const v = analyze(record, classes);
+    const rs = normResponses(record);
     const areas = {};
     for (const k of Object.keys(AREA_KO)) {
-      const a = record.local.areas[k];
-      const rs = record.responses.filter(r => r.area === k);
+      const ars = rs.filter(r => r.area === k);
       const byLevel = {};
-      Object.keys(a.byLevel || {}).forEach(lv => { byLevel["L" + lv] = a.byLevel[lv]; });
+      ars.forEach(r => {
+        const b = byLevel["L" + r.level] = byLevel["L" + r.level] || { correct: 0, attempts: 0, chanceOfGuessing: r.chance ? r.chance.toFixed(2) : "0" };
+        b.attempts += 1; if (r.correct) b.correct += 1;
+      });
       areas[k] = {
-        tested: rs.length > 0,
-        startLevel: a.startLevel === undefined ? null : "L" + a.startLevel,
-        reachedLevel: a.reached === null ? null : "L" + a.reached,
-        endReason: a.endReason,
+        tested: ars.length > 0,
         correctAttemptsByLevel: byLevel,
-        missedSkills: a.missedSkills,
-        correctSkills: [...new Set(rs.filter(r => r.correct).map(r => r.skill))]
+        missedSkills: v.areas[k].missedSkills,
+        correctSkills: [...new Set(ars.filter(r => r.correct).map(r => r.skill))],
+        localGradeEquivalent: v.areas[k].ge
       };
     }
     const passages = {};
-    record.responses.filter(r => r.passage).forEach(r => {
+    rs.filter(r => r.passage).forEach(r => {
       const p = passages[r.passage.id] = passages[r.passage.id] || { level: "L" + r.level, lexile: r.passage.lexile, ar: r.passage.ar, correct: 0, attempts: 0 };
-      p.attempts += 1;
-      if (r.correct) p.correct += 1;
+      p.attempts += 1; if (r.correct) p.correct += 1;
     });
     const months = record.profile.months;
-    return {
-      student: { grade: GRADE_EN[record.profile.grade] || "unknown", englishLearningMonths: months === null || months === undefined ? "unknown" : months },
+    const payload = {
+      student: { schoolGrade: GRADE_EN[record.profile.grade] || "unknown", context: "Korean EFL learner (English is a foreign language)",
+                 englishLearningMonths: months === null || months === undefined ? "unknown" : months },
+      levelScale: "Item levels: L0=Kindergarten, L1=Grade 1, L2=Grade 2, L3=Grade 3, L4=Grade 4, L5=above Grade 4 (US reading grade). Phonics levels are decoding stages, not grades.",
       areas,
       readingPassages: Object.values(passages),
-      levelToRangeGuide: LEVEL_MAP.map((m, i) => ({ level: "L" + i, ar: m.ar[1] === null ? `${m.ar[0]}+` : `${m.ar[0]}-${m.ar[1]}`,
-                                                     lexile: m.lexile[1] === null ? `${m.lexile[0]}+` : `${m.lexile[0]}-${m.lexile[1]}` })),
+      localEstimate: { overallGradeEquivalent: v.ge, journeys: v.journeys && v.journeys.code, arRange: v.ar, lexileRange: v.lexile },
       classes: classes.map(c => ({ name: c.name, arRange: c.arMax === null ? `${c.arMin}+` : `${c.arMin}-${c.arMax}`, journeys: c.journeys }))
     };
+    if (record.override && record.override.overall) {
+      payload.teacherConfirmedLevel = { journeys: record.override.overall, gradeEquivalent: geFromJourneys(record.override.overall),
+                                        note: "The teacher observed this child directly. Treat this as final." };
+    }
+    return payload;
   }
 
-  return { LEVEL_MAP, AREA_KO, summarize, localEstimate, localStrengthsGaps, localSummary, localTeacherNotes,
-           buildAiPayload, pickClass, levelText };
+  return { AREA_KO, PHONICS_STAGE, JOURNEYS_CODES, analyze, localEstimate, localStrengthsGaps, localTeacherNotes,
+           buildAiPayload, pickClass, gradeText, journeysOf, geFromJourneys, arRange, lexileOf, areaScore, normResponses };
 })();
 
 
@@ -1408,8 +1585,9 @@ const Report = (() => {
     if (!max) return `${min} 이상`;
     return `${min} – ${max}`;
   }
+  function fmtJourneys(j) { return j ? `Journeys ${j.code} (${j.label})` : "-"; }
 
-  // AI가 말한 반 이름을 실제 반 설정과 맞춤
+  // AI가 말한 반 이름을 실제 반 설정과 맞춤 (참고용)
   function resolveClass(name, classes) {
     if (!name) return null;
     const exact = classes.find(c => c.name === name.trim());
@@ -1418,39 +1596,56 @@ const Report = (() => {
     return inc[0] || null;
   }
 
-  // 화면에 보여줄 내용 합치기 (AI 우선, 없으면 로컬)
-  function compose(record) {
-    const L = record.local;
-    const ai = record.ai && record.ai.result;
-    const classes = Storage.getClasses();
-    let className = L.recommendedClass, journeys = L.journeys;
-    if (ai) {
-      const c = resolveClass(ai.recommendedClass, classes) || Scorer.pickClass((ai.ar.min + ai.ar.max) / 2, classes);
-      if (c) className = `${c.emoji} ${c.name}`;
-      journeys = ai.journeysStart || journeys;
+  // AI 없이 만드는 학부모용 요약
+  function localSummary(L) {
+    const tested = Object.keys(Scorer.AREA_KO).filter(k => L.areas[k].ge !== null);
+    if (!tested.length) return "응답한 문항이 적어 수준을 추정하기 어렵습니다. 상담 시 추가로 확인하겠습니다.";
+    const parts = tested.map(k => `${Scorer.AREA_KO[k]} ${L.areas[k].levelText.replace(/ \([\d.]+\)$/, "")}`);
+    const core = tested.filter(k => k !== "phonics");
+    const lines = [`이번 레벨 테스트에서 ${parts.join(", ")} 수준으로 확인되었습니다.`];
+    if (core.length >= 2) {
+      const sorted = core.slice().sort((a, b) => L.areas[b].ge - L.areas[a].ge);
+      const best = sorted[0], weak = sorted[sorted.length - 1];
+      if (L.areas[best].ge - L.areas[weak].ge >= 0.3) {
+        lines.push(`${Scorer.AREA_KO[best]} 영역이 가장 안정적이며, ${Scorer.AREA_KO[weak]} 영역을 보완하면 더 고르게 성장할 수 있어요.`);
+      } else {
+        lines.push("영역별 실력이 고르게 자라고 있어요.");
+      }
     }
+    if (L.ar) lines.push(`지금은 AR ${fmtAr(L.ar.min, L.ar.max)} 정도의 책을 편안하게 읽을 수 있을 것으로 보입니다.`);
+    if (L.recommendedClass && L.journeys) lines.push(`${L.recommendedClass}에서 Journeys ${L.journeys.code} 과정으로 시작하기를 추천드립니다.`);
+    return lines.join(" ");
+  }
+
+  // 화면에 보여줄 내용 합치기
+  // - 레벨·AR·Lexile·추천 반·Journeys: 채점 규칙 + 원장 확정 레벨로 계산 (항상 일관되게)
+  // - 강점·보완점·요약·지도 포인트: AI가 있으면 AI 문장, 없으면 로컬 문장
+  function compose(record) {
+    const classes = Storage.getClasses();
+    const L = Scorer.analyze(record, classes);
+    const ai = record.ai && record.ai.result;
+    const ov = record.override || {};
+    const aiFresh = !!ai && !(ov.at && (!record.ai.at || record.ai.at < ov.at)); // 원장 확정 이후 받은 AI 문장인지
     const areas = {};
     for (const k of Object.keys(Scorer.AREA_KO)) {
       const la = L.areas[k];
       const sg = Scorer.localStrengthsGaps(record, k);
       const aa = ai && ai.areas[k];
       areas[k] = {
-        reached: la.reached,
-        levelText: Scorer.levelText(la.reached),
-        aiText: aa ? (k === "phonics" ? [aa.level, aa.stage].filter(Boolean).join(" · ") : aa.gradeEquivalent) : "",
+        ...la,
         strengths: aa && aa.strengths.length ? aa.strengths : sg.strengths,
-        gaps: aa && aa.gaps.length ? aa.gaps : sg.gaps,
-        correct: la.correct, attempts: la.attempts
+        gaps: aa && aa.gaps.length ? aa.gaps : sg.gaps
       };
     }
     return {
       source: ai ? (record.ai.modelKey === "lite" ? "lite" : "main") : "local",
-      ar: ai ? ai.ar : L.ar,
-      lexile: ai ? ai.lexile : L.lexile,
-      className, journeys, areas,
-      parentSummary: ai ? ai.parentSummaryKo : Scorer.localSummary(record),
+      L, areas,
+      ar: L.ar, lexile: L.lexile, journeys: L.journeys, className: L.recommendedClass,
+      confirmed: L.overallOverridden,
+      parentSummary: aiFresh ? ai.parentSummaryKo : localSummary(L),
       teacherNotes: ai ? ai.teacherNotesKo : Scorer.localTeacherNotes(record),
-      confidence: ai ? ai.confidence : null
+      aiRef: ai ? { ar: ai.ar, lexile: ai.lexile, journeys: ai.journeysStart, cls: ai.recommendedClass, confidence: ai.confidence } : null,
+      oldVersion: record.bankVersion !== 2
     };
   }
 
@@ -1458,22 +1653,27 @@ const Report = (() => {
     if (record.aiPending) return `<span class="pill">🤖 AI가 판정하는 중…</span>`;
     if (v.source === "main") return `<span class="pill">🤖 AI 판정 · ${esc(record.ai.modelId)}</span>`;
     if (v.source === "lite") return `<span class="pill warn">🍃 가벼운 모델로 판정 · ${esc(record.ai.modelId)}</span>`;
-    return `<span class="pill no">🌱 AI 없이 로컬 추정</span>`;
+    return `<span class="pill no">🌱 AI 없이 기본 채점</span>`;
   }
 
   function list(items) {
     return items && items.length ? `<ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<ul><li>-</li></ul>`;
   }
 
+  function levelSelect(id, value, autoText) {
+    const opts = Scorer.JOURNEYS_CODES.map(c => `<option value="${c}" ${c === value ? "selected" : ""}>Journeys ${c}</option>`).join("");
+    return `<select id="${id}"><option value="">자동: ${esc(autoText)}</option>${opts}</select>`;
+  }
+
   function render(record, tab = "parent") {
     const v = compose(record);
+    const L = v.L;
     const p = record.profile;
     const date = new Date(record.finishedAt).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
     const areaCards = Object.keys(Scorer.AREA_KO).map(k => {
       const a = v.areas[k];
       return `<div class="area-card">
         <h4><span>${AREA_EMOJI[k]} ${Scorer.AREA_KO[k]}</span><span class="lv">${esc(a.levelText)}</span></h4>
-        ${a.aiText ? `<div class="ai-grade">${esc(a.aiText)}</div>` : ""}
         <div class="lbl">🌼 강점</div>${list(a.strengths)}
         <div class="lbl gap">🌱 보완점</div>${list(a.gaps)}
       </div>`;
@@ -1494,8 +1694,9 @@ const Report = (() => {
           <div class="kpis">
             <div class="kpi"><div class="k">AR 지수 (추정 범위)</div><div class="v">${fmtAr(v.ar && v.ar.min, v.ar && v.ar.max)}</div></div>
             <div class="kpi"><div class="k">Lexile 지수 (추정 범위)</div><div class="v">${v.lexile ? fmtLexile(v.lexile.min, v.lexile.max) : "-"}</div></div>
-            <div class="kpi class"><div class="k">추천 반</div><div class="v">${esc(v.className || "-")}</div>
-              <div class="k">Journeys 시작: ${esc(v.journeys || "-")}</div></div>
+            <div class="kpi class"><div class="k">추천 반 ${v.confirmed ? '<span class="pill">🧑‍🌾 원장 확인</span>' : ""}</div>
+              <div class="v">${esc(v.className || "-")}</div>
+              <div class="k">시작 교재: ${esc(fmtJourneys(v.journeys))}</div></div>
           </div>
         </div>
         <div class="area-grid">${areaCards}</div>
@@ -1508,54 +1709,82 @@ const Report = (() => {
         <p class="disclaimer">본 결과는 상담용 추정치이며 공식 AR/Lexile 점수가 아닙니다.</p>
       </div>`;
 
+    // 원장 확정 레벨 (자동 추정 비교용)
+    const auto = Scorer.analyze({ ...record, override: {} }, Storage.getClasses());
+    const ov = record.override || {};
+    const autoOverall = auto.journeys ? `Journeys ${auto.journeys.code} (${auto.gradeText})` : "미실시";
+    const overrideRows = Object.keys(Scorer.AREA_KO).map(k => {
+      const a = auto.areas[k];
+      const at = a.ge === null ? "미실시" : `${Scorer.journeysOf(a.ge).code} · ${a.levelText}`;
+      return `<tr><th>${Scorer.AREA_KO[k]}</th><td>${levelSelect("ov-" + k, ov[k] || "", at)}</td></tr>`;
+    }).join("");
+
     const areaRows = Object.keys(Scorer.AREA_KO).map(k => {
-      const a = record.local.areas[k];
-      return `<tr><td><b>${Scorer.AREA_KO[k]}</b></td><td>${a.startLevel === undefined ? "-" : "L" + a.startLevel}</td>
-        <td>${esc(Scorer.levelText(a.reached))}</td><td>${a.correct}/${a.attempts}</td>
+      const a = auto.areas[k];
+      return `<tr><td><b>${Scorer.AREA_KO[k]}</b></td><td>${a.startLevel === undefined || a.startLevel === null ? "-" : "L" + a.startLevel}</td>
+        <td>${esc(a.levelText)}</td><td>${a.correct}/${a.attempts}</td>
         <td>${esc(REASON_KO[a.endReason] || "-")}</td><td>${a.missedSkills.map(esc).join(", ") || "-"}</td></tr>`;
     }).join("");
-    const resp = record.responses.map((r, i) => `<tr><td>${i + 1}</td><td>${Scorer.AREA_KO[r.area]}</td><td>${esc(r.id)}</td>
+    const resp = Scorer.normResponses(record).map((r, i) => `<tr><td>${i + 1}</td><td>${Scorer.AREA_KO[r.area]}</td><td>${esc(r.id)}</td>
       <td>L${r.level}</td><td>${esc(r.skill)}</td><td>${esc(r.choice ?? "")}${r.retries ? ` (🔁${r.retries})` : ""}</td>
       <td><span class="pill${r.correct ? "" : " no"}">${r.correct ? "정답" : "오답"}</span></td></tr>`).join("");
     const modelInfo = record.ai
-      ? `${record.ai.modelKey === "lite" ? "가벼운 모델" : "기본 모델"} (${esc(record.ai.modelId)})${record.ai.retried ? " · 형식 오류로 1회 재요청" : ""} · 신뢰도 ${esc(record.ai.result.confidence)}`
-      : "AI 판정 없음 (로컬 추정)";
+      ? `${record.ai.modelKey === "lite" ? "가벼운 모델" : "기본 모델"} (${esc(record.ai.modelId)})${record.ai.retried ? " · 1회 재요청" : ""} · 신뢰도 ${esc(record.ai.result.confidence)}`
+      : "AI 판정 없음 (기본 채점)";
+    const aiRef = v.aiRef
+      ? `<tr><th>AI 참고 의견</th><td>AR ${fmtAr(v.aiRef.ar.min, v.aiRef.ar.max)} · Lexile ${esc(fmtLexile(v.aiRef.lexile.min, v.aiRef.lexile.max))} · ${esc(v.aiRef.journeys)} · ${esc(v.aiRef.cls)}<br><small>리포트의 숫자는 채점 규칙과 원장 확정 레벨로 계산하고, AI는 문장(강점·보완점·요약)에만 사용합니다.</small></td></tr>` : "";
 
     const teacher = `
       <div id="teacherPane" ${tab === "teacher" ? "" : "hidden"}>
+        ${v.oldVersion ? `<div class="notice warn">⚠️ 이 기록은 이전 버전(학년 기준으로 높게 시작)으로 테스트되었습니다. 새 채점 방식으로 다시 계산했지만, 아이가 쉬운 문항을 풀지 않아 실제보다 높게 나올 수 있어요. 아래 <b>원장 확정 레벨</b>로 바로잡아 주세요.</div>` : ""}
+        <div class="card override-card" style="margin-bottom:16px">
+          <h2>🧑‍🌾 원장 확정 레벨</h2>
+          <p class="hint">테스트는 짧은 추정입니다. 상담에서 직접 보신 판단이 가장 정확해요. 여기서 고르시면 학부모용 리포트의 레벨·AR·Lexile·추천 반이 그에 맞게 바뀝니다. (비워 두면 자동 추정 사용)</p>
+          <table class="plain"><tbody>
+            <tr><th>전체 레벨</th><td>${levelSelect("ov-overall", ov.overall || "", autoOverall)}</td></tr>
+            ${overrideRows}
+          </tbody></table>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" id="btnSaveOverride">💾 확정 레벨 저장</button>
+            <button class="btn btn-soft" type="button" id="btnClearOverride">↩️ 자동 추정으로 되돌리기</button>
+          </div>
+        </div>
         <div class="card" style="margin-bottom:16px">
           <h2>🌿 원장용 상담 정보</h2>
           <table class="plain"><tbody>
             <tr><th>학생</th><td>${esc(p.nickname)} · ${GRADE_KO[p.grade] || ""} · 학습 ${p.months ?? "-"}개월 · 이전 교재 ${esc(p.prevBook || "-")}</td></tr>
             <tr><th>상담 메모</th><td style="white-space:pre-wrap">${esc(p.memo || "-")}</td></tr>
             <tr><th>소요 시간</th><td>약 ${Math.max(1, Math.round((record.elapsedMs || 0) / 60000))}분 · 시작 레벨 L${record.startLevel}</td></tr>
+            <tr><th>자동 추정</th><td>${esc(autoOverall)} · AR ${auto.ar ? fmtAr(auto.ar.min, auto.ar.max) : "-"}</td></tr>
             <tr><th>사용 모델</th><td>${modelInfo}</td></tr>
+            ${aiRef}
           </tbody></table>
         </div>
         <div class="card" style="margin-bottom:16px">
-          <h2>🧑‍🌾 지도 포인트 ${record.ai ? "(AI)" : "(로컬)"}</h2>
+          <h2>📝 지도 포인트 ${record.ai ? "(AI)" : "(기본)"}</h2>
           <p style="white-space:pre-wrap;margin:0">${esc(v.teacherNotes)}</p>
         </div>
         <div class="card" style="margin-bottom:16px">
-          <h2>영역별 진행 · 틀린 skill</h2>
+          <h2>영역별 진행 · 틀린 skill (자동 추정)</h2>
           <div class="table-wrap"><table class="plain">
-            <thead><tr><th>영역</th><th>시작</th><th>도달 레벨</th><th>정답/시도</th><th>종료 사유</th><th>틀린 skill</th></tr></thead>
+            <thead><tr><th>영역</th><th>시작</th><th>추정 레벨</th><th>정답/시도</th><th>종료 사유</th><th>틀린 skill</th></tr></thead>
             <tbody>${areaRows}</tbody></table></div>
         </div>
-        <div class="card">
+        <div class="card" style="margin-bottom:16px">
           <h2>문항별 응답 기록</h2>
           <div class="table-wrap"><table class="plain">
             <thead><tr><th>#</th><th>영역</th><th>문항</th><th>레벨</th><th>skill</th><th>응답</th><th>결과</th></tr></thead>
             <tbody>${resp || '<tr><td colspan="7">응답 없음</td></tr>'}</tbody></table></div>
         </div>
+        <div class="btn-row"><button class="btn btn-primary" type="button" data-tab="parent">👪 학부모용 리포트로 돌아가기</button></div>
       </div>`;
 
     const usage = RateLimiter.usageText();
     return `
       <div class="report-tools no-print">
         <div class="tabs" role="tablist">
-          <button class="tab" role="tab" data-tab="parent" aria-selected="${tab === "parent"}">👪 학부모용</button>
-          <button class="tab" role="tab" data-tab="teacher" aria-selected="${tab === "teacher"}">🌿 원장용</button>
+          <button class="tab" type="button" role="tab" data-tab="parent" aria-selected="${tab === "parent"}">👪 학부모용</button>
+          <button class="tab" type="button" role="tab" data-tab="teacher" aria-selected="${tab === "teacher"}">🌿 원장용</button>
         </div>
         <div class="ai-bar">${sourceBadge(record, v)}
           <div class="btn-row" style="margin:0">
@@ -1577,22 +1806,23 @@ const Report = (() => {
       ${teacher}`;
   }
 
-  // 🕸️ 레이더 차트 (Canvas 직접 그리기)
+  // 🕸️ 레이더 차트 (Canvas 직접 그리기) — 눈금: K, G1, G2, G3, G4, G4+
   function drawRadar(canvas, record) {
     if (!canvas || !canvas.getContext) return;
+    const v = compose(record);
     const ctx = canvas.getContext("2d");
     const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2 + 6, R = W * 0.30;
     const keys = ["phonics", "vocabulary", "grammar", "reading"];
+    const RINGS = 5;
     const css = getComputedStyle(document.documentElement);
     const c = (n) => css.getPropertyValue(n).trim();
     ctx.clearRect(0, 0, W, H);
     const angle = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / keys.length;
     const pt = (i, r) => [cx + Math.cos(angle(i)) * r, cy + Math.sin(angle(i)) * r];
 
-    // 눈금 (L0~L5 → 6칸)
-    for (let ring = 1; ring <= 6; ring++) {
+    for (let ring = 1; ring <= RINGS; ring++) {
       ctx.beginPath();
-      keys.forEach((_, i) => { const [x, y] = pt(i, (R * ring) / 6); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      keys.forEach((_, i) => { const [x, y] = pt(i, (R * ring) / RINGS); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.closePath();
       ctx.fillStyle = ring % 2 ? "rgba(159,220,192,0.10)" : "rgba(255,255,255,0)";
       ctx.fill();
@@ -1605,35 +1835,33 @@ const Report = (() => {
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.strokeStyle = c("--line"); ctx.stroke();
     });
 
-    // 학생 값 (도달 레벨 + 1) / 6
-    const vals = keys.map(k => { const r = record.local.areas[k].reached; return r === null ? 0 : (r + 1) / 6; });
+    const vals = keys.map(k => { const ge = v.areas[k].ge; return ge === null ? 0 : Math.min(1, (ge + 0.25) / RINGS); });
     ctx.beginPath();
-    vals.forEach((v, i) => { const [x, y] = pt(i, R * v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    vals.forEach((val, i) => { const [x, y] = pt(i, R * val); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.closePath();
     ctx.fillStyle = "rgba(58,157,122,0.28)";
     ctx.fill();
     ctx.strokeStyle = c("--mint-600") || "#3a9d7a";
     ctx.lineWidth = 5;
     ctx.stroke();
-    vals.forEach((v, i) => {
-      const [x, y] = pt(i, R * v);
+    vals.forEach((val, i) => {
+      const [x, y] = pt(i, R * val);
       ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2);
       ctx.fillStyle = c("--petal") || "#ffb7c5"; ctx.fill();
       ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.stroke();
     });
 
-    // 축 이름
     ctx.fillStyle = c("--mint-900") || "#1f5f4a";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     keys.forEach((k, i) => {
       const [x, y] = pt(i, R + 64);
-      const r = record.local.areas[k].reached;
+      const ge = v.areas[k].ge;
       ctx.font = "800 30px Nunito, 'Noto Sans KR', sans-serif";
       ctx.fillText(Scorer.AREA_KO[k], x, y - 16);
       ctx.font = "700 24px Nunito, 'Noto Sans KR', sans-serif";
       ctx.fillStyle = c("--mint-600") || "#3a9d7a";
-      ctx.fillText(r === null ? "미실시" : `L${r}`, x, y + 18);
+      ctx.fillText(ge === null ? "미실시" : (ge < 1 ? "K" : ge >= 5 ? "G4+" : `G${ge.toFixed(1)}`), x, y + 18);
       ctx.fillStyle = c("--mint-900") || "#1f5f4a";
     });
   }
@@ -1644,7 +1872,7 @@ const Report = (() => {
     const p = record.profile;
     const date = new Date(record.finishedAt).toLocaleDateString("ko-KR");
     const l1 = `[${SCHOOL_NAME}] ${p.nickname} 레벨 테스트 결과 (${date})`;
-    const l2 = `추천 반: ${(v.className || "-").replace(/^\S+\s/, "")} · AR ${fmtAr(v.ar && v.ar.min, v.ar && v.ar.max)} · Lexile ${v.lexile ? fmtLexile(v.lexile.min, v.lexile.max) : "-"}`;
+    const l2 = `추천 반: ${(v.className || "-").replace(/^\S+\s/, "")} · Journeys ${v.journeys ? v.journeys.code : "-"} · AR ${fmtAr(v.ar && v.ar.min, v.ar && v.ar.max)} · Lexile ${v.lexile ? fmtLexile(v.lexile.min, v.lexile.max) : "-"}`;
     const first = (v.parentSummary || "").split(/(?<=[.!?。])\s/)[0];
     const l3 = (p.memo || "").trim() ? `${first} 상담 때 말씀해 주신 부분도 수업에서 꼼꼼히 챙기겠습니다. 🌱` : `${first} 🌱`;
     return [l1, l2, l3].join("\n");
@@ -1820,6 +2048,32 @@ const UI = (() => {
       setStatus("modelStatus", "💾 저장했습니다. (하루 한도의 90%까지 사용)", "ok");
     });
 
+    $("#btnListModels").addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget, box = $("#modelList");
+      if (!Storage.hasApiKey() && !MOCK_MODE) { setStatus("modelStatus", "먼저 API key를 저장해 주세요.", "warn"); return; }
+      btn.disabled = true;
+      setStatus("modelStatus", "🔎 Google에서 모델 목록을 가져오는 중… (사용량에 포함되지 않아요)");
+      try {
+        const models = await GeminiClient.listModels();
+        if (!models.length) { setStatus("modelStatus", "사용 가능한 Flash 모델을 찾지 못했어요.", "warn"); box.hidden = true; return; }
+        box.innerHTML = models.map(m => `<div class="row"><span><code>${escapeHtml(m.id)}</code> <small>${escapeHtml(m.label)}</small></span>
+          <span class="btn-row" style="margin:0">
+            <button class="btn btn-soft" type="button" data-use="main" data-id="${escapeHtml(m.id)}">기본 판정에 쓰기</button>
+            <button class="btn btn-soft" type="button" data-use="lite" data-id="${escapeHtml(m.id)}">가벼운 모델에 쓰기</button>
+          </span></div>`).join("");
+        box.hidden = false;
+        box.querySelectorAll("[data-use]").forEach(b => b.addEventListener("click", () => {
+          $(`#modelTable tr[data-model="${b.dataset.use}"] [data-f="id"]`).value = b.dataset.id;
+          setStatus("modelStatus", `'${b.dataset.id}'를 넣었어요. 한도(RPM/RPD)를 확인한 뒤 💾 저장을 눌러 주세요.`, "ok");
+        }));
+        setStatus("modelStatus", `모델 ${models.length}개를 찾았어요. 이름에 preview·exp가 붙은 모델은 바쁠 때 503이 더 자주 나요.`, "ok");
+      } catch (err) {
+        setStatus("modelStatus", GeminiClient.describeError(err), "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     $("#btnResetModels").addEventListener("click", () => {
       Storage.resetModels();
       renderModelTable(); renderUsage();
@@ -1991,6 +2245,7 @@ const UI = (() => {
     const record = {
       id: session.id, profile: session.profile, startedAt: session.createdAt, finishedAt: now,
       elapsedMs: session.elapsedMs, startLevel: session.startLevel,
+      bankVersion: session.bankVersion || 1,
       responses: session.responses,
       local: Scorer.localEstimate(session, Storage.getClasses()),
       ai: null, aiStatus: null, teacherComment: "",
@@ -2039,12 +2294,28 @@ const UI = (() => {
   }
 
   function bindReport(record) {
+    // 탭 전환: 화면을 맨 위로 올려서 어느 탭인지 바로 보이게
     $$("#reportBody [data-tab]").forEach(b => b.addEventListener("click", () => {
       reportTab = b.dataset.tab;
-      $$("#reportBody [data-tab]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+      $$("#reportBody .tab").forEach(x => x.setAttribute("aria-selected", String(x.dataset.tab === reportTab)));
       $("#parentPane").hidden = reportTab !== "parent";
       $("#teacherPane").hidden = reportTab !== "teacher";
+      if (reportTab === "parent") Report.drawRadar($("#radar"), getRecord(record.id));
+      window.scrollTo(0, 0);
     }));
+    // 원장 확정 레벨 저장/되돌리기
+    $("#btnSaveOverride").addEventListener("click", () => {
+      const ov = { at: Date.now() };
+      ["overall", ...Object.keys(Scorer.AREA_KO)].forEach(k => { const v = $("#ov-" + k).value; if (v) ov[k] = v; });
+      updateRecord(record.id, { override: Object.keys(ov).length > 1 ? ov : null });
+      openReport(record.id, "teacher");
+      toast("🧑‍🌾 확정 레벨을 저장했어요. 학부모용 리포트에 반영됩니다.");
+    });
+    $("#btnClearOverride").addEventListener("click", () => {
+      updateRecord(record.id, { override: null });
+      openReport(record.id, "teacher");
+      toast("↩️ 자동 추정으로 되돌렸어요.");
+    });
     const ta = $("#teacherComment");
     let t = null;
     ta.addEventListener("input", () => {
@@ -2384,66 +2655,68 @@ const SelfTest = (() => {
   }
 
   /* ---------- TestEngine 적응형 규칙 점검 ---------- */
-  // 시험용 문제은행: 영역별 레벨마다 8문항, 독해는 레벨마다 지문 2개 × 3문항
+  // 시험용 문제은행: 파닉스(소리 내어 읽기)·어휘·문법은 레벨마다 8문항(보기 3개), 독해는 지문 2개 × 3문항(보기 4개)
   function fakeBank() {
     const b = [];
     for (const area of ["phonics", "vocabulary", "grammar"]) {
       for (let lv = 0; lv <= 5; lv++) for (let i = 0; i < 8; i++) {
-        b.push({ id: `${area}-${lv}-${i}`, area, level: lv, type: "mcq", choices: ["a", "b"], answer: 0, skill: `s${lv}` });
+        b.push(area === "phonics"
+          ? { id: `${area}-${lv}-${i}`, area, level: lv, type: "read-aloud", word: "w", skill: `s${lv}` }
+          : { id: `${area}-${lv}-${i}`, area, level: lv, type: "mcq", choices: ["a", "b", "c"], answer: 0, skill: `s${lv}` });
       }
     }
     for (let lv = 0; lv <= 5; lv++) for (let p = 0; p < 2; p++) {
       const passage = { id: `P${lv}${p}`, lexile: "x", ar: lv };
-      for (let i = 0; i < 3; i++) b.push({ id: `r-${lv}-${p}-${i}`, area: "reading", level: lv, type: "passage", choices: ["a", "b"], answer: 0, skill: "r", passage });
+      for (let i = 0; i < 3; i++) b.push({ id: `r-${lv}-${p}-${i}`, area: "reading", level: lv, type: "passage", choices: ["a", "b", "c", "d"], answer: 0, skill: "r", passage });
     }
     return b;
   }
-  // 한 영역을 정해진 정답 패턴으로 풀어 보고 결과 반환
-  function runArea(areaName, grade, pattern, months = 0) {
+  // 한 영역을 정해진 정답 패턴으로 풀어 보고 결과 반환. pattern(i, item) 또는 [true,false,...]
+  function runArea(areaName, grade, pattern, months = null) {
     const bank = fakeBank();
     const s = TestEngine.createSession({ nickname: "t", grade, months }, 0);
     s.areaIdx = TestEngine.AREAS.indexOf(areaName);
     s.phase = "question";
     let i = 0;
     while (s.phase === "question" && s.areaIdx === TestEngine.AREAS.indexOf(areaName) && i < 50) {
-      if (!TestEngine.currentItem(s, bank)) break;
-      const correct = typeof pattern === "function" ? pattern(i) : pattern[i % pattern.length];
+      const item = TestEngine.currentItem(s, bank);
+      if (!item) break;
+      const correct = typeof pattern === "function" ? pattern(i, item) : pattern[i % pattern.length];
       TestEngine.answer(s, bank, correct, {}, 1000 * (i + 1));
       i++;
     }
-    return s.areas[TestEngine.AREAS.indexOf(areaName)];
+    const a = s.areas[TestEngine.AREAS.indexOf(areaName)];
+    a.score = Scorer.areaScore(Scorer.normResponses({ responses: s.responses, bankVersion: 2 }));
+    return a;
   }
 
   function testEngine() {
-    check("시작 레벨: 예비초 L0 / 2학년 L2 / 4학년 L4", TestEngine.startLevel("pre", 0) === 0 && TestEngine.startLevel("2", 6) === 2 && TestEngine.startLevel("4", 0) === 4);
-    check("시작 레벨: 학습 24개월 이상이면 +1", TestEngine.startLevel("2", 24) === 3 && TestEngine.startLevel("4", 36) === 5);
+    check("시작 레벨: 학년이 아니라 학습 경력 기준 (2학년·6개월 → L0, 2학년·경력 모름 → L1)",
+      TestEngine.startLevel("2", 6) === 0 && TestEngine.startLevel("2", null) === 1 && TestEngine.startLevel("pre", null) === 0);
+    check("시작 레벨: 2학년·18개월 → L1, 4학년·60개월 → L3, 1학년·60개월 → L1(학년 상한)",
+      TestEngine.startLevel("2", 18) === 1 && TestEngine.startLevel("4", 60) === 3 && TestEngine.startLevel("1", 60) === 1);
+    check("찍기 보정: 보기 3개에서 4문항 중 2개 정답 → 실력 25%", Math.abs(TestEngine.trueSkill(2, 4, 4 / 3) - 0.25) < 1e-9);
 
-    let a = runArea("vocabulary", "2", [true]);
-    check(`전부 정답(2학년): L2→L3→L4 통과, 10문항에서 종료 → 도달 L4 (실제 L${a.reached}, ${a.count}문항)`, a.reached === 4 && a.count === 10 && a.endReason === "max-items");
+    let a = runArea("vocabulary", "2", [true], 40);
+    check(`전부 정답(L2 시작): L2·L3 통과 후 10문항에서 종료 (점수 ${a.score}, ${a.count}문항)`, a.score >= 4 && a.count === 10 && a.endReason === "max-items");
 
-    a = runArea("grammar", "4", [true]);
-    check(`전부 정답(4학년): L5까지 통과 → 도달 L5 (실제 L${a.reached}, ${a.endReason})`, a.reached === 5 && a.endReason === "ceiling" && a.count === 6);
+    a = runArea("vocabulary", "2", [false], 40);
+    check(`전부 오답: 아래로 내려가며 점수 0 (점수 ${a.score}, ${a.count}문항)`, a.score === 0 && a.count === 10);
 
-    a = runArea("vocabulary", "2", [false]);
-    check(`전부 오답(2학년): L2→L1→L0 내려가 종료 → 도달 L0 (실제 L${a.reached}, ${a.count}문항)`, a.reached === 0 && a.endReason === "floor" && a.count === 9);
+    a = runArea("grammar", "2", [true, true, true, true, false, false, false, false], 18);
+    check(`L1 통과 후 L2 실패 → 1점대 후반 (점수 ${a.score}, ${a.endReason})`, a.endReason === "confirmed" && a.score >= 1.8 && a.score < 2 && a.count === 8);
 
-    a = runArea("grammar", "2", [true, false]);
-    check(`중간(정답·오답 번갈아): 5문항 60% → L2 확정 (실제 L${a.reached}, ${a.endReason})`, a.reached === 2 && a.endReason === "stable" && a.count === 5);
-
-    a = runArea("vocabulary", "2", [true, true, true, false, false, false]);
-    check(`L2 통과 후 L3 실패 → 도달 L2 (실제 L${a.reached}, ${a.endReason})`, a.reached === 2 && a.endReason === "confirmed" && a.count === 6);
-
-    a = runArea("grammar", "3", [false, false, false, true, true, true, false, false, false]);
-    check(`같은 레벨(L3) 2번 실패 → 영역 종료, 도달 L2 (실제 L${a.reached}, ${a.endReason})`, a.reached === 2 && a.endReason === "fail2" && a.count === 9);
+    a = runArea("grammar", "2", [true, true, false, true, false, true], 18);
+    check(`보기 3개에서 4/6 맞힘(찍기 포함) → 같은 레벨 확정, 1점대 중반 (점수 ${a.score}, ${a.endReason})`, a.endReason === "stable" && a.score > 1.2 && a.score < 1.6);
 
     a = runArea("phonics", "2", () => Math.random() < 0.5);
     check("무작위 응답에도 영역당 최대 10문항", a.count <= 10 && a.done);
 
-    a = runArea("reading", "2", [true]);
-    check(`독해 전부 정답(2학년): 지문 단위 진행, 도달 L4 (실제 L${a.reached}, ${a.count}문항)`, a.reached === 4 && a.count === 9);
+    a = runArea("reading", "2", [true], 18);
+    check(`독해 전부 정답(L1 시작): 지문 단위로 올라감 (점수 ${a.score}, ${a.count}문항)`, a.count === 9 && a.score > 3);
 
-    a = runArea("reading", "2", [true, true, false]);
-    check(`독해 지문마다 2/3 → 지문 2개 후 L2 확정 (실제 L${a.reached}, ${a.endReason})`, a.reached === 2 && a.endReason === "stable" && a.count === 6);
+    a = runArea("reading", "2", [true, true, false], 18);
+    check(`독해 지문마다 2/3 → 지문 2개 후 확정 (점수 ${a.score}, ${a.endReason})`, a.endReason === "stable" && a.count === 6 && a.score < 1.6);
 
     // 40분 제한
     const bank = fakeBank();
@@ -2452,6 +2725,40 @@ const SelfTest = (() => {
     TestEngine.currentItem(s, bank);
     TestEngine.answer(s, bank, true, {}, TestEngine.TIME_LIMIT_MS + 1);
     check("40분이 지나면 남은 영역 건너뛰고 종료", s.phase === "done" && s.areas[3].endReason === "time");
+  }
+
+  /* ---------- Scorer 레벨 계산 점검 ---------- */
+  function testScorer() {
+    const R = (area, level, n, c, type = "mcq") => Array.from({ length: n }, (_, i) =>
+      ({ area, level, type, correct: i < c, chance: type === "read-aloud" ? 0 : 1 / 3, skill: "s" }));
+    // Journeys 1.3 정도 아이: K 문항은 다 맞고, Grade 1 문항은 6개 중 4개(찍기 포함)
+    const mid1 = [...R("vocabulary", 0, 4, 4), ...R("vocabulary", 1, 6, 4)];
+    const sc = Scorer.areaScore(mid1);
+    check(`K 완벽 + G1 4/6 → Grade 1 중반 (${sc} → Journeys ${Scorer.journeysOf(sc).code})`, sc >= 1.3 && sc <= 1.55 && Scorer.journeysOf(sc).code === "1.3");
+    check("Journeys 환산: 0.35 → K.4, 2.0 → 2.1, 1.3 확정 → 1.4", Scorer.journeysOf(0.35).code === "K.4" && Scorer.journeysOf(2.0).code === "2.1" && Scorer.geFromJourneys("1.3") === 1.4);
+    check("Lexile 환산: AR 1.1 → 90L, AR 0.5 → BR150L, AR 2.5 → 500L",
+      Scorer.lexileOf(1.1) === "90L" && Scorer.lexileOf(0.5) === "BR150L" && Scorer.lexileOf(2.5) === "500L");
+
+    // 파닉스 L4(r-controlled)까지 읽어도 Grade 4가 아니라 Grade 2 수준
+    const ph = [...R("phonics", 1, 3, 3, "read-aloud"), ...R("phonics", 2, 3, 3, "read-aloud"), ...R("phonics", 3, 3, 3, "read-aloud"), ...R("phonics", 4, 3, 2, "read-aloud")];
+    const rec = { bankVersion: 2, profile: {}, responses: [...ph, ...mid1, ...R("grammar", 1, 6, 4), ...R("reading", 1, 6, 4)].map(r => r.area === "reading" ? { ...r, chance: 0.25 } : r) };
+    const v = Scorer.analyze(rec, DEFAULT_CLASSES);
+    check(`파닉스 r-controlled 단계 → Grade 2 수준으로 표시 (${v.areas.phonics.levelText})`, v.areas.phonics.ge >= 1.5 && v.areas.phonics.ge < 2.6);
+    check(`전체: Journeys ${v.journeys.code}, AR ${v.ar.min}–${v.ar.max}, ${v.recommendedClass}`, v.journeys.code.startsWith("1.") && v.recommendedClass.includes("떡잎반"));
+
+    // 독해가 낮으면 전체도 독해 +0.3 이내
+    const rec2 = { bankVersion: 2, profile: {}, responses: [...R("vocabulary", 2, 6, 6), ...R("grammar", 2, 6, 6), ...R("reading", 0, 6, 3).map(r => ({ ...r, chance: 0.25 }))] };
+    const v2 = Scorer.analyze(rec2, DEFAULT_CLASSES);
+    check(`독해보다 0.3 넘게 높게 나오지 않음 (독해 ${v2.areas.reading.ge}, 전체 ${v2.ge})`, v2.ge <= v2.areas.reading.ge + 0.3 + 1e-9);
+
+    // 원장 확정 레벨
+    const v3 = Scorer.analyze({ ...rec2, override: { overall: "1.3" } }, DEFAULT_CLASSES);
+    check(`원장 확정 1.3 → Journeys 1.3, 떡잎반 (${v3.recommendedClass}, AR ${v3.ar.min}–${v3.ar.max})`, v3.journeys.code === "1.3" && v3.recommendedClass.includes("떡잎반"));
+
+    // 이전 버전 기록(학년 기준 L2 시작, 어휘 3/5) → 새 기준으로 Grade 1대
+    const old = { profile: {}, responses: R("vocabulary", 2, 5, 3).map(r => { const x = { ...r }; delete x.chance; return x; }) };
+    const vo = Scorer.analyze(old, DEFAULT_CLASSES);
+    check(`이전 기록 재채점: 어휘 옛 L2 3/5 → Grade 1대 (${vo.areas.vocabulary.levelText})`, vo.areas.vocabulary.ge >= 1 && vo.areas.vocabulary.ge < 2);
   }
 
   function testBank() {
@@ -2489,7 +2796,7 @@ const SelfTest = (() => {
     function setup(plan) {
       const rl = createRateLimiter(createMemoryStore(), fakeModels);
       const calls = [];
-      const client = createGeminiClient({ limiter: rl, getKey: () => "k-123", getModels: fakeModels,
+      const client = createGeminiClient({ limiter: rl, getKey: () => "k-123", getModels: fakeModels, retryDelayMs: 0,
         fetchImpl: async (url, opts) => { calls.push(url.includes("/m:") ? "main" : "lite"); return plan[calls.length - 1](JSON.parse(opts.body)); } });
       return { rl, calls, client };
     }
@@ -2523,6 +2830,15 @@ const SelfTest = (() => {
     r = await t.client.judge({});
     check("판정: 429 → 재시도 없음, 한도 초과 안내", !r.ok && r.error.kind === "rate" && t.calls.length === 1);
 
+    t = setup([() => reply(503, {}), good]);
+    r = await t.client.judge({});
+    check("판정: 기본 모델 503(서버 바쁨) → 가벼운 모델로 1번만 바꿔 성공", r.ok && r.modelKey === "lite" && t.calls.join() === "main,lite");
+
+    t = setup([() => reply(503, {}), () => reply(503, {}), good]);
+    r = await t.client.judge({});
+    check("판정: 두 모델 모두 503 → 더 이상 시도하지 않고 안내", !r.ok && r.error.kind === "server" && t.calls.length === 2
+      && /10~30분 뒤/.test(t.client.describeError(r.error)));
+
     t = setup([good]);
     for (let i = 0; i < 18; i++) t.rl.record("main", Date.now() - (i + 1) * 61000);
     t.rl.markExhausted("lite");
@@ -2537,11 +2853,12 @@ const SelfTest = (() => {
       if (s.phase === "intro") TestEngine.beginArea(s);
       if (TestEngine.currentItem(s, bank)) TestEngine.answer(s, bank, i % 2 === 0, {}, 1000 * (i + 1));
     }
-    const rec = { profile: s.profile, responses: s.responses, local: Scorer.localEstimate(s, DEFAULT_CLASSES), finishedAt: Date.now() };
+    const rec = { profile: s.profile, responses: s.responses, bankVersion: 2, local: Scorer.localEstimate(s, DEFAULT_CLASSES), finishedAt: Date.now() };
     const payload = JSON.stringify(Scorer.buildAiPayload(rec, DEFAULT_CLASSES));
     check("AI 전송 자료에 닉네임·메모·이전 교재 없음", !/비밀/.test(payload) && /Grade 2/.test(payload));
     check("반 이름 맞추기: '떡잎반 (Grade 1)' → 떡잎반", (Report.resolveClass("떡잎반 (Grade 1)", DEFAULT_CLASSES) || {}).name === "떡잎반");
-    check("로컬 요약 문장 생성", Scorer.localSummary(rec).length > 20);
+    check("AI 전송 자료에 기본 채점 추정치(기준점) 포함", /localEstimate/.test(payload) && /Korean EFL/.test(payload));
+    check("요약 문장 생성", Report.compose({ ...rec, bankVersion: 2 }).parentSummary.length > 20);
   }
 
   /* ---------- 백업 내보내기/가져오기 점검 ---------- */
@@ -2564,6 +2881,7 @@ const SelfTest = (() => {
     await test429();
     await testErrorKinds();
     testEngine();
+    testScorer();
     testBank();
     await testJudge();
     testBackup();
