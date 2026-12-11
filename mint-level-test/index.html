@@ -1513,9 +1513,8 @@ const Scorer = (() => {
       const m = meta[k] || {};
       areas[k] = {
         score, ge, overridden,
-        levelText: k === "phonics" && !overridden
-          ? (score === null ? "미실시" : `${phonicsStageText(score, ver)} · ${gradeText(ge)}`)
-          : gradeText(ge),
+        levelText: gradeText(ge),
+        stageText: k === "phonics" && !overridden && score !== null ? phonicsStageText(score, ver) : "",
         attempts: ars.length, correct: ars.filter(r => r.correct).length,
         missedSkills: [...new Set(ars.filter(r => !r.correct).map(r => r.skill))],
         endReason: m.endReason || null, startLevel: m.startLevel
@@ -1554,17 +1553,85 @@ const Scorer = (() => {
   }
 
   // 로컬 강점/보완점: 맞힌 skill(높은 레벨 우선) / 틀린 skill(낮은 레벨 우선)
-  function localStrengthsGaps(record, area) {
+  // 문항 skill → 비슷한 것끼리 묶은 이름 (강점·보완점이 한 가지 규칙에만 몰리지 않도록)
+  const FAMILY_RULES = {
+    phonics: [[/letter sound/, "letter sounds"], [/CVC/, "CVC words"], [/short [aeiou]\b|short vowel|short e spelled/, "short vowels"],
+      [/blend/, "consonant blends"], [/digraph/, "digraphs (sh, ch, th, wh)"], [/r-controlled|vowel \+ r/, "r-controlled vowels (ar, or, ir)"],
+      [/vowel (pair|team)|long e \(ee\)|long o \(ow\)|long i \(igh\)|spelled y/, "vowel teams (ai, ee, oa, igh)"],
+      [/long [aeiou]|silent e|_e\)/, "long vowels (silent e)"], [/vowel sound|diphthong/, "vowel sounds (oo, ou, oi, aw)"],
+      [/-ed|-ing|plural|contraction|ending/, "word endings (-s, -ed, -ing)"], [/prefix|suffix/, "prefixes & suffixes"],
+      [/compound|syllable|multisyllabic|VCCV/, "longer words"], [/soft [cg]|silent [kw]|cluster|qu\b|\/kw\/|ph =/, "special consonant spellings"]],
+    vocabulary: [[/sight word in context/, "sight words in sentences"], [/sight word/, "sight words"], [/picture word/, "picture words"],
+      [/prefix|suffix|root|word forms/, "prefixes & suffixes"], [/antonym|synonym|shades/, "synonyms & antonyms"],
+      [/context|idiom|homograph|word meaning|verb meaning/, "word meaning in context"],
+      [/science|habitat|animal|plant|nature|weather|body/, "science & nature words"], [/academic/, "academic words"],
+      [/people|helpers|family|school|categor/, "everyday topic words"]],
+    grammar: [[/be verb/, "be verbs (am, is, are)"], [/plural|collective/, "plural nouns"], [/past/, "past tense"],
+      [/future|will|going to/, "future tense"], [/progressive/, "present progressive (-ing)"],
+      [/3rd person|verbs with -s|verbs without|verbs in the present|agreement|has \/ have/, "subject–verb agreement"],
+      [/pronoun/, "pronouns"], [/compar|superlative/, "comparing words (-er, -est)"], [/conjunction|compound sentence/, "joining sentences (and, but, because)"],
+      [/article|this \(/, "articles (a, an, this)"], [/question|command|exclamation|sentences|subjects/, "sentence types"],
+      [/proper|months|capital|quotation|abbrev|comma/, "capitals & punctuation"], [/possessive/, "possessives ('s, my)"],
+      [/modal/, "helping verbs (can, should, must)"], [/adverb/, "adverbs (-ly)"], [/adjective|nouns \(|action verb|abstract/, "parts of speech"],
+      [/preposition/, "prepositions (in, on, under)"], [/perfect|relative|conditional|passive|indirect|gerund/, "advanced grammar"]],
+    reading: [[/literal|detail/, "finding details"], [/main idea/, "main idea"], [/inference/, "making inferences"],
+      [/sequence/, "sequence of events"], [/cause/, "cause and effect"], [/vocabulary/, "word meaning in context"],
+      [/character/, "understanding characters"], [/purpose/, "author's purpose"], [/theme|lesson/, "story lesson (theme)"],
+      [/problem/, "problem and solution"]]
+  };
+  function skillFamily(area, skill) {
+    const sk = String(skill || "").replace(/^\[[^\]]*\]\s*/, "");
+    for (const [re, name] of FAMILY_RULES[area] || []) if (re.test(sk)) return name;
+    return sk.split(":")[0].trim();
+  }
+  // 독해는 지문 수준을 붙여서 구분 (예: "main idea (Grade 2 text)")
+  function textLevelOf(r) {
+    const ar = r.passage && typeof r.passage.ar === "number" ? r.passage.ar : null;
+    if (ar === null) return "";
+    return ar < 1 ? "K text" : ar >= 4 ? "Grade 4+ text" : `Grade ${Math.floor(ar)} text`;
+  }
+  // 보완점이 없을 때 보여 줄 "다음 단계" (Journeys 순서 기준)
+  const NEXT_STEP = {
+    phonics: [[1, "short vowels (CVC)"], [1.5, "long vowels (silent e)"], [2, "vowel teams (ai, ee, oa)"], [2.5, "r-controlled vowels (ar, or, ir)"], [3, "prefixes & suffixes"], [99, "longer words (multisyllabic)"]],
+    vocabulary: [[1, "sight words"], [2, "sight words in sentences"], [3, "synonyms & antonyms"], [4, "prefixes & suffixes"], [99, "academic words"]],
+    grammar: [[1, "plural nouns"], [1.5, "verbs with -s"], [2, "past tense -ed"], [3, "irregular past tense"], [4, "joining sentences (because, when)"], [99, "advanced grammar"]],
+    reading: [[1, "finding details"], [2, "sequence of events"], [3, "making inferences"], [99, "main idea & author's purpose"]]
+  };
+  function nextStep(area, ge, skip = []) {
+    if (ge === null || ge === undefined) return null;
+    const steps = NEXT_STEP[area];
+    const start = Math.max(0, steps.findIndex(([max]) => ge < max));
+    // 이미 강점으로 나온 것은 건너뛰고 그다음 단계를 보여 줌
+    const hit = steps.slice(start).find(([, name]) => !skip.some(k => k.startsWith(name.split(" (")[0])));
+    return hit ? `next step: ${hit[1]}` : null;
+  }
+
+  function localStrengthsGaps(record, area, ge) {
     const rs = normResponses(record).filter(r => r.area === area);
-    const strengths = [...new Set(rs.filter(r => r.correct).sort((a, b) => b.level - a.level).map(r => r.skill))].slice(0, 3);
-    const gaps = [...new Set(rs.filter(r => !r.correct).sort((a, b) => a.level - b.level).map(r => r.skill))].slice(0, 3);
+    const fam = {};
+    rs.forEach(r => {
+      const tl = area === "reading" ? textLevelOf(r) : "";
+      const key = skillFamily(area, r.skill) + (tl ? ` (${tl})` : "");
+      const f = fam[key] = fam[key] || { key, n: 0, c: 0, level: r.level };
+      f.n += 1; if (r.correct) f.c += 1; f.level = Math.max(f.level, r.level);
+    });
+    const list = Object.values(fam);
+    const strengths = list.filter(f => f.c >= 1 && f.c / f.n >= 0.67)
+      .sort((a, b) => b.level - a.level || b.c - a.c).map(f => f.key).slice(0, 3);
+    let gaps = list.filter(f => f.c / f.n < 0.67)
+      .sort((a, b) => a.level - b.level || (a.c / a.n) - (b.c / b.n)).map(f => f.key).slice(0, 3);
+    if (!gaps.length && rs.length) {
+      const g = ge === undefined ? analyze(record, DEFAULT_CLASSES).areas[area].ge : ge;
+      const ns = nextStep(area, g, strengths);
+      if (ns) gaps = [ns];
+    }
     return { strengths, gaps };
   }
 
   function localTeacherNotes(record) {
     const notes = [];
     for (const k of Object.keys(AREA_KO)) {
-      const g = localStrengthsGaps(record, k).gaps;
+      const g = localStrengthsGaps(record, k).gaps.filter(x => !/^next step/.test(x));
       if (g.length) notes.push(`${AREA_KO[k]}: ${g.join(", ")} 집중 지도`);
     }
     if (!notes.length) notes.push("틀린 문항이 거의 없어 상위 레벨 문항으로 추가 확인 권장");
@@ -1684,7 +1751,7 @@ const Report = (() => {
     const areas = {};
     for (const k of Object.keys(Scorer.AREA_KO)) {
       const la = L.areas[k];
-      const sg = Scorer.localStrengthsGaps(record, k);
+      const sg = Scorer.localStrengthsGaps(record, k, la.ge);
       const aa = ai && ai.areas[k];
       areas[k] = {
         ...la,
@@ -1770,14 +1837,14 @@ const Report = (() => {
     const autoOverall = auto.journeys ? `Journeys ${auto.journeys.code} (${auto.gradeText})` : "미실시";
     const overrideRows = Object.keys(Scorer.AREA_KO).map(k => {
       const a = auto.areas[k];
-      const at = a.ge === null ? "미실시" : `${Scorer.journeysOf(a.ge).code} · ${a.levelText}`;
+      const at = a.ge === null ? "미실시" : `${Scorer.journeysOf(a.ge).code} · ${a.stageText ? a.stageText + " · " : ""}${a.levelText}`;
       return `<tr><th>${Scorer.AREA_KO[k]}</th><td>${levelSelect("ov-" + k, ov[k] || "", at)}</td></tr>`;
     }).join("");
 
     const areaRows = Object.keys(Scorer.AREA_KO).map(k => {
       const a = auto.areas[k];
       return `<tr><td><b>${Scorer.AREA_KO[k]}</b></td><td>${Scorer.levelLabel(a.startLevel, Scorer.versionOf(record))}</td>
-        <td>${esc(a.levelText)}</td><td>${a.correct}/${a.attempts}</td>
+        <td>${esc((a.stageText ? a.stageText + " · " : "") + a.levelText)}</td><td>${a.correct}/${a.attempts}</td>
         <td>${esc(REASON_KO[a.endReason] || "-")}</td><td>${a.missedSkills.map(esc).join(", ") || "-"}</td></tr>`;
     }).join("");
     const resp = Scorer.normResponses(record).map((r, i) => `<tr><td>${i + 1}</td><td>${Scorer.AREA_KO[r.area]}</td><td>${esc(r.id)}</td>
@@ -2810,6 +2877,16 @@ const SelfTest = (() => {
     check(`3판 채점: K 통과·1.1–1.3 5/6·1.4–1.6 1/4 → Journeys ${j3.journeys.code} (Grade ${j3.areas.vocabulary.ge})`, j3.journeys.code === "1.3");
     check("3판 환산: 레벨 3.0 → Grade 2.0(2.1권), 레벨 5.5 → Grade 3.25(3.1권), 레벨 8 → Grade 5",
       Scorer.toGrade("reading", 3, 3) === 2 && Scorer.journeysOf(Scorer.toGrade("reading", 5.5, 3)).code === "3.1" && Scorer.toGrade("reading", 8, 3) === 5);
+    // 강점·보완점: 비슷한 skill은 묶고, 독해는 지문 수준을 붙이고, 보완점이 없으면 다음 단계 제안
+    const PH = (lv, sk, ok) => ({ area: "phonics", level: lv, type: "read-aloud", skill: sk, correct: ok, chance: 0 });
+    const sgRec = { bankVersion: 3, profile: {}, responses: [PH(1, "[J1.2] blends with r", true), PH(1, "[J1.3] digraph sh", true), PH(2, "[J1.5] r-controlled ar", true), PH(2, "[J1.5] r-controlled ir", true), PH(2, "[J1.4] long o (o_e)", true),
+      { area: "reading", level: 3, type: "passage", skill: "main idea", correct: true, chance: 0.25, passage: { id: "PX", ar: 2.2 } }] };
+    const sgP = Scorer.localStrengthsGaps(sgRec, "phonics"), sgR = Scorer.localStrengthsGaps(sgRec, "reading");
+    check(`강점이 한 규칙에 몰리지 않음 (${sgP.strengths.join(" / ")})`, sgP.strengths.length === 3 && sgP.strengths.filter(x => /r-controlled/.test(x)).length === 1);
+    check(`다 맞힌 영역은 '다음 단계' 보완점 (${sgP.gaps.join(" / ")})`, sgP.gaps.length === 1 && /^next step/.test(sgP.gaps[0]) && !/r-controlled/.test(sgP.gaps[0]));
+    check(`독해 강점에 지문 수준 표시 (${sgR.strengths.join(" / ")})`, sgR.strengths[0] === "main idea (Grade 2 text)");
+    check("파닉스 제목에는 학년만 표시 (단계 설명은 원장용에만)", !/익히는/.test(Scorer.analyze(sgRec, DEFAULT_CLASSES).areas.phonics.levelText));
+
     // 파닉스 L4(r-controlled)까지 읽어도 Grade 4가 아니라 Grade 2 수준
     const ph = [...R("phonics", 1, 3, 3, "read-aloud"), ...R("phonics", 2, 3, 3, "read-aloud"), ...R("phonics", 3, 3, 3, "read-aloud"), ...R("phonics", 4, 3, 2, "read-aloud")];
     const rec = { bankVersion: 2, profile: {}, responses: [...ph, ...mid1, ...R("grammar", 1, 6, 4), ...R("reading", 1, 6, 4)].map(r => r.area === "reading" ? { ...r, chance: 0.25 } : r) };
