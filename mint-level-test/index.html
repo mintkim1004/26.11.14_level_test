@@ -1449,6 +1449,12 @@ const Scorer = (() => {
     const lesson = clamp(Math.floor(f * 30) + 1, 1, 30);
     return { code: `${g}.${v}`, label: `Grade ${g}, Book ${v} · Lesson ${lesson} 무렵` };
   }
+  // 화면용 짧은 이름: K, Journeys 1.6, Journeys 2.1, 4학년 이상
+  function journeysLabel(ge) {
+    const j = journeysOf(ge);
+    if (!j) return "미실시";
+    return j.code === "K" ? "K" : j.code === "4.2+" ? "Grade 4+" : `Journeys ${j.code}`;
+  }
   function geFromJourneys(code) {
     if (!code) return null;
     if (code === "4.2+" || code === "4.6+") return 5;
@@ -1519,7 +1525,8 @@ const Scorer = (() => {
       const m = meta[k] || {};
       areas[k] = {
         score, ge, overridden,
-        levelText: gradeText(ge),
+        levelText: ge === null ? "미실시" : journeysLabel(ge),
+        gradeLevelText: gradeText(ge),
         stageText: k === "phonics" && !overridden && score !== null ? phonicsStageText(score, ver) : "",
         attempts: ars.length, correct: ars.filter(r => r.correct).length,
         missedSkills: [...new Set(ars.filter(r => !r.correct).map(r => r.skill))],
@@ -1685,7 +1692,7 @@ const Scorer = (() => {
   }
 
   return { AREA_KO, PHONICS_STAGE, JOURNEYS_CODES, analyze, localEstimate, localStrengthsGaps, localTeacherNotes,
-           buildAiPayload, pickClass, gradeText, journeysOf, geFromJourneys, toGrade, levelLabel, versionOf, arRange, lexileOf, areaScore, normResponses };
+           buildAiPayload, pickClass, gradeText, journeysOf, journeysLabel, geFromJourneys, toGrade, levelLabel, versionOf, arRange, lexileOf, areaScore, normResponses };
 })();
 
 
@@ -1843,14 +1850,14 @@ const Report = (() => {
     const autoOverall = auto.journeys ? `Journeys ${auto.journeys.code} (${auto.gradeText})` : "미실시";
     const overrideRows = Object.keys(Scorer.AREA_KO).map(k => {
       const a = auto.areas[k];
-      const at = a.ge === null ? "미실시" : `${Scorer.journeysOf(a.ge).code} · ${a.stageText ? a.stageText + " · " : ""}${a.levelText}`;
+      const at = a.ge === null ? "미실시" : `${Scorer.journeysOf(a.ge).code} · ${a.stageText ? a.stageText + " · " : ""}${a.gradeLevelText}`;
       return `<tr><th>${Scorer.AREA_KO[k]}</th><td>${levelSelect("ov-" + k, ov[k] || "", at)}</td></tr>`;
     }).join("");
 
     const areaRows = Object.keys(Scorer.AREA_KO).map(k => {
       const a = auto.areas[k];
       return `<tr><td><b>${Scorer.AREA_KO[k]}</b></td><td>${Scorer.levelLabel(a.startLevel, Scorer.versionOf(record), k)}</td>
-        <td>${esc((a.stageText ? a.stageText + " · " : "") + a.levelText)}</td><td>${a.correct}/${a.attempts}</td>
+        <td>${esc(a.levelText + (a.stageText ? " · " + a.stageText : ""))}</td><td>${a.correct}/${a.attempts}</td>
         <td>${esc(REASON_KO[a.endReason] || "-")}</td><td>${a.missedSkills.map(esc).join(", ") || "-"}</td></tr>`;
     }).join("");
     const resp = Scorer.normResponses(record).map((r, i) => `<tr><td>${i + 1}</td><td>${Scorer.AREA_KO[r.area]}</td><td>${esc(r.id)}</td>
@@ -1989,7 +1996,9 @@ const Report = (() => {
       ctx.fillText(Scorer.AREA_KO[k], x, y - 16);
       ctx.font = "700 24px Nunito, 'Noto Sans KR', sans-serif";
       ctx.fillStyle = c("--mint-600") || "#3a9d7a";
-      ctx.fillText(ge === null ? "미실시" : (ge < 1 ? "K" : ge >= 5 ? "G4+" : `G${ge.toFixed(1)}`), x, y + 18);
+      // 도형의 숫자는 Journeys 교재 단계 (K, 1.1~1.6, 2.1, 2.2, 3.1, 3.2, 4+)
+      const jc = ge === null ? null : Scorer.journeysOf(ge).code;
+      ctx.fillText(jc === null ? "미실시" : jc === "4.2+" ? "4+" : jc, x, y + 18);
       ctx.fillStyle = c("--mint-900") || "#1f5f4a";
     });
   }
