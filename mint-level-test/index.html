@@ -1570,7 +1570,7 @@ const Scorer = (() => {
       [/context|idiom|homograph|word meaning|verb meaning/, "word meaning in context"],
       [/science|habitat|animal|plant|nature|weather|body/, "science & nature words"], [/academic/, "academic words"],
       [/people|helpers|family|school|categor/, "everyday topic words"]],
-    grammar: [[/be verb/, "be verbs (am, is, are)"], [/plural|collective/, "plural nouns"], [/past/, "past tense"],
+    grammar: [[/be verb|verb be/, "be verbs (am, is, are)"], [/plural|collective/, "plural nouns"], [/past/, "past tense"],
       [/future|will|going to/, "future tense"], [/progressive/, "present progressive (-ing)"],
       [/3rd person|verbs with -s|verbs without|verbs in the present|agreement|has \/ have/, "subject–verb agreement"],
       [/pronoun/, "pronouns"], [/compar|superlative/, "comparing words (-er, -est)"], [/conjunction|compound sentence/, "joining sentences (and, but, because)"],
@@ -1584,7 +1584,7 @@ const Scorer = (() => {
       [/problem/, "problem and solution"]]
   };
   function skillFamily(area, skill) {
-    const sk = String(skill || "").replace(/^\[[^\]]*\]\s*/, "");
+    const sk = String(skill || "").replace(/^\[[^\]]*\]\s*/, "").replace(/\s*\(L[\d–-]+\)\s*$/, "");
     for (const [re, name] of FAMILY_RULES[area] || []) if (re.test(sk)) return name;
     return sk.split(":")[0].trim();
   }
