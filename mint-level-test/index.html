@@ -1476,7 +1476,9 @@ const Scorer = (() => {
 
   function arRange(ge) {
     if (ge === null || ge === undefined) return null;
-    return { min: r1(Math.max(0, ge - 0.3)), max: r1(Math.max(0.2, ge + 0.2)) };
+    // AR은 학년 단위 구간으로 표시: 0.0–0.9, 1.0–1.9, 2.0–2.9, 3.0–3.9, 4.0–4.9
+    const base = clamp(Math.floor(ge), 0, 4);
+    return { min: base, max: r1(base + 0.9) };
   }
   function lexileOf(ar) {
     let v = AR_LEXILE[AR_LEXILE.length - 1][1];
@@ -2885,6 +2887,7 @@ const SelfTest = (() => {
     // 예전 버전(높은 레벨에서 시작) 기록: 처음 푼 레벨을 통과 못 하면 아래 레벨도 절반만 인정
     const oldStart = Scorer.areaScore([...R("reading", 2, 6, 2)]);
     check(`예전 기록: G2 지문에서 2/6(보기 3개) → 아래 레벨 반만 인정, Journeys 1.4 근처 (${oldStart} → ${Scorer.journeysOf(oldStart).code})`, oldStart >= 1.4 && oldStart < 1.7);
+    check("AR 구간: Grade 1.9 → 1.0–1.9, 2.0 → 2.0–2.9, 0.4 → 0.0–0.9", JSON.stringify(Scorer.arRange(1.9)) === '{"min":1,"max":1.9}' && Scorer.arRange(2.0).min === 2 && Scorer.arRange(2.0).max === 2.9 && Scorer.arRange(0.4).max === 0.9);
     check("Lexile 환산: AR 1.1 → 90L, AR 0.5 → BR150L, AR 2.5 → 500L",
       Scorer.lexileOf(1.1) === "90L" && Scorer.lexileOf(0.5) === "BR150L" && Scorer.lexileOf(2.5) === "500L");
 
