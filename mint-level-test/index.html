@@ -571,11 +571,13 @@ const MODELS = {
 const MODEL_LABELS = { main: "Flash", lite: "Flash-Lite" };
 
 const DEFAULT_CLASSES = [
-  { emoji: "🌱", name: "새싹반",     arMin: 0.0, arMax: 0.9,  journeys: "K" },
-  { emoji: "🌿", name: "떡잎반",     arMin: 1.0, arMax: 1.9,  journeys: "Grade 1" },
-  { emoji: "🌷", name: "꽃봉오리반", arMin: 2.0, arMax: 2.9,  journeys: "Grade 2" },
-  { emoji: "🌻", name: "꽃반",       arMin: 3.0, arMax: null, journeys: "Grade 3–4" }
+  { emoji: "🌱", name: "Phonics",              arMin: 0.0, arMax: 0.9,  journeys: "K" },
+  { emoji: "🌿", name: "LTR (Learn to Read)",  arMin: 1.0, arMax: 1.9,  journeys: "Grade 1" },
+  { emoji: "🌷", name: "I'm Reading",          arMin: 2.0, arMax: 2.9,  journeys: "Grade 2" },
+  { emoji: "🌻", name: "RTL (Read to Learn)",  arMin: 3.0, arMax: null, journeys: "Grade 3–4" }
 ];
+// 예전 기본 반 이름 → 새 이름 (원장님이 저장해 둔 반 설정에도 적용, AR 범위는 그대로)
+const OLD_CLASS_NAMES = { "새싹반": "Phonics", "떡잎반": "LTR (Learn to Read)", "꽃봉오리반": "I'm Reading", "꽃반": "RTL (Read to Learn)" };
 
 const DAILY_SAFETY_RATIO = 0.9;          // 하루 한도의 90%에서 멈춤
 const RPM_WINDOW_MS = 60 * 1000;         // 1분
@@ -633,7 +635,8 @@ const Storage = (() => {
 
   function getClasses() {
     const saved = get("classes", null);
-    return Array.isArray(saved) && saved.length === 4 ? saved : DEFAULT_CLASSES.map(c => ({ ...c }));
+    if (Array.isArray(saved) && saved.length === 4) return saved.map(c => ({ ...c, name: OLD_CLASS_NAMES[c.name] || c.name }));
+    return DEFAULT_CLASSES.map(c => ({ ...c }));
   }
   function setClasses(list) { return set("classes", list); }
   function resetClasses() { remove("classes"); }
@@ -1055,9 +1058,9 @@ const MOCK_JUDGEMENT = {
   },
   ar: { min: 1.4, max: 2.0 },
   lexile: { min: "200L", max: "350L" },
-  recommendedClass: "떡잎반",
+  recommendedClass: "LTR (Learn to Read)",
   journeysStart: "Grade 1, Unit 4",
-  parentSummaryKo: "기초 파닉스와 사이트워드가 안정적으로 자리 잡혀 있습니다. 짧은 문장은 스스로 읽고 이해할 수 있어요. 장모음 규칙과 과거형 표현을 익히면 한 단계 더 성장할 수 있습니다. 떡잎반에서 Journeys Grade 1 후반부터 시작하기를 추천드립니다.",
+  parentSummaryKo: "기초 파닉스와 사이트워드가 안정적으로 자리 잡혀 있습니다. 짧은 문장은 스스로 읽고 이해할 수 있어요. 장모음 규칙과 과거형 표현을 익히면 한 단계 더 성장할 수 있습니다. LTR (Learn to Read)반에서 Journeys Grade 1 후반부터 시작하기를 추천드립니다.",
   teacherNotesKo: "1) silent e, vowel team 집중 연습 2) 과거형 -ed 소리(t/d/id) 구분 3) 지문 읽고 순서 배열 활동 4) 짧은 문장 쓰기로 문법 연결",
   confidence: "medium"
 };
@@ -2812,7 +2815,7 @@ const SelfTest = (() => {
     const rec = { bankVersion: 2, profile: {}, responses: [...ph, ...mid1, ...R("grammar", 1, 6, 4), ...R("reading", 1, 6, 4)].map(r => r.area === "reading" ? { ...r, chance: 0.25 } : r) };
     const v = Scorer.analyze(rec, DEFAULT_CLASSES);
     check(`파닉스 r-controlled 단계 → Grade 2 수준으로 표시 (${v.areas.phonics.levelText})`, v.areas.phonics.ge >= 1.5 && v.areas.phonics.ge < 2.6);
-    check(`전체: Journeys ${v.journeys.code}, AR ${v.ar.min}–${v.ar.max}, ${v.recommendedClass}`, v.journeys.code.startsWith("1.") && v.recommendedClass.includes("떡잎반"));
+    check(`전체: Journeys ${v.journeys.code}, AR ${v.ar.min}–${v.ar.max}, ${v.recommendedClass}`, v.journeys.code.startsWith("1.") && v.recommendedClass.includes("LTR"));
 
     // 독해가 낮으면 전체도 독해 +0.3 이내
     const rec2 = { bankVersion: 2, profile: {}, responses: [...R("vocabulary", 2, 6, 6), ...R("grammar", 2, 6, 6), ...R("reading", 0, 6, 3).map(r => ({ ...r, chance: 0.25 }))] };
@@ -2821,7 +2824,7 @@ const SelfTest = (() => {
 
     // 원장 확정 레벨
     const v3 = Scorer.analyze({ ...rec2, override: { overall: "1.3" } }, DEFAULT_CLASSES);
-    check(`원장 확정 1.3 → Journeys 1.3, 떡잎반 (${v3.recommendedClass}, AR ${v3.ar.min}–${v3.ar.max})`, v3.journeys.code === "1.3" && v3.recommendedClass.includes("떡잎반"));
+    check(`원장 확정 1.3 → Journeys 1.3, LTR반 (${v3.recommendedClass}, AR ${v3.ar.min}–${v3.ar.max})`, v3.journeys.code === "1.3" && v3.recommendedClass.includes("LTR"));
 
     // 이전 버전 기록(학년 기준 L2 시작, 어휘 3/5) → 새 기준으로 Grade 1대
     const old = { profile: {}, responses: R("vocabulary", 2, 5, 3).map(r => { const x = { ...r }; delete x.chance; return x; }) };
@@ -2925,7 +2928,11 @@ const SelfTest = (() => {
     const rec = { profile: s.profile, responses: s.responses, bankVersion: TestEngine.BANK_VERSION, local: Scorer.localEstimate(s, DEFAULT_CLASSES), finishedAt: Date.now() };
     const payload = JSON.stringify(Scorer.buildAiPayload(rec, DEFAULT_CLASSES));
     check("AI 전송 자료에 닉네임·메모·이전 교재 없음", !/비밀/.test(payload) && /Grade 2/.test(payload));
-    check("반 이름 맞추기: '떡잎반 (Grade 1)' → 떡잎반", (Report.resolveClass("떡잎반 (Grade 1)", DEFAULT_CLASSES) || {}).name === "떡잎반");
+    check("반 이름 맞추기: 'LTR (Learn to Read) (Grade 1)' → LTR (Learn to Read)", (Report.resolveClass("LTR (Learn to Read) (Grade 1)", DEFAULT_CLASSES) || {}).name === "LTR (Learn to Read)");
+    check("예전 반 이름(떡잎반)으로 저장된 설정도 새 이름으로", (() => { const k = "mintGarden.classes", old = localStorage.getItem(k);
+      Storage.setClasses(DEFAULT_CLASSES.map((c, i) => ({ ...c, name: ["새싹반", "떡잎반", "꽃봉오리반", "꽃반"][i], arMin: c.arMin + (i ? 0.1 : 0) })));
+      const got = Storage.getClasses(); old === null ? localStorage.removeItem(k) : localStorage.setItem(k, old);
+      return got[1].name === "LTR (Learn to Read)" && got[1].arMin === 1.1; })());
     check("AI 전송 자료에 기본 채점 추정치(기준점) 포함", /localEstimate/.test(payload) && /Korean EFL/.test(payload));
     check("요약 문장 생성", Report.compose(rec).parentSummary.length > 20);
   }

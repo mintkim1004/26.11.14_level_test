@@ -153,10 +153,10 @@ GitHub에 새 내용이 올라가면 Netlify가 자동으로 다시 배포합니
 
 | 반 | AR 범위 | Journeys |
 |---|---|---|
-| 🌱 새싹반 | 0.0–0.9 | K |
-| 🌿 떡잎반 | 1.0–1.9 | Grade 1 |
-| 🌷 꽃봉오리반 | 2.0–2.9 | Grade 2 |
-| 🌻 꽃반 | 3.0 이상 | Grade 3–4 |
+| 🌱 Phonics | 0.0–0.9 | K |
+| 🌿 LTR (Learn to Read) | 1.0–1.9 | Grade 1 |
+| 🌷 I'm Reading | 2.0–2.9 | Grade 2 |
+| 🌻 RTL (Read to Learn) | 3.0 이상 | Grade 3–4 |
 
 ---
 
