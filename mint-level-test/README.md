@@ -125,8 +125,11 @@ GitHub에 새 내용이 올라가면 Netlify가 자동으로 다시 배포합니
 
 - 각 문제의 skill 앞에 `[J1.4]`처럼 그 내용을 배우는 교재 권이 적혀 있어 원장용 리포트에서 바로 확인할 수 있어요.
 - 2026-12-11: Reader's Notebook Grade 1–4 **전체(각 30과)**를 읽고, 문제마다 그 내용이 나오는 Lesson 번호를
-  `(L24)`처럼 붙였습니다. 예: 과거형 -ed·was/were는 1.3권(L14–15), 비교급 -ier·because/when은 3.2권(L22–24),
-  should/must는 4학년(L13)으로 옮겼습니다.
+  `(L24)`처럼 붙였습니다.
+- 단계는 "문법을 명시적으로 가르치는 Lesson"이 아니라 **교재 지문에서 처음 접하는 시기**를 기준으로 했습니다.
+  (예: 비교급 heavier, should·must는 1학년 지문에 나오므로 1학년 단계)
+- 단계가 올라갈수록 **그 단계 교재에서 처음 나오는 어휘**를 쓰고 문장도 길어지게 했습니다.
+  (예: 2.1 comfortable·borrow, 2.2 disappointed·eagerly, 3.1 courage·obvious, 3.2 achievement·confusion, 4학년 humid·estimate)
 - Kindergarten 교재는 받지 않아서 K 단계는 일반적인 유치부 내용(알파벳 소리, 기초 사이트워드)으로 만들었습니다.
 - 4+ 단계의 현재완료·조건문 같은 일부 문법은 Journeys 4학년 범위보다 어려운 내용이라 `[G4+]`로 표시했습니다.
 

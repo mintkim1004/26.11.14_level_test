@@ -160,10 +160,10 @@
 
   /* =====================================================================
      🌼 VOCABULARY (어휘)
-     L0~L2: Journeys 1학년 사이트워드(High-Frequency Words) 순서
-     L3~L7: Reader's Notebook의 Vocabulary Strategies 순서 (괄호 안 = Lesson)
+     단계가 올라갈수록 "그 단계 교재에서 처음 나오는 어휘"를 쓰도록 만들었습니다.
+     L0~L2: Journeys 1학년 사이트워드 · L3~L7: 각 단계의 새 어휘 + Vocabulary Strategies (괄호 = Lesson)
      ===================================================================== */
-  // L0 · Kindergarten: 그림 단어, 기초 사이트워드
+  // L0 · Kindergarten
   vocabPic(0, "[K] picture word: food", "🍎", ["apple", "ball", "egg"]);
   vocabPic(0, "[K] picture word: nature", "☀️", ["sun", "bed", "hat"]);
   vocabPic(0, "[K] picture word: animal", "🐟", ["fish", "cup", "bus"]);
@@ -172,7 +172,7 @@
   vocabListen(0, "[K] sight word: like", "like", ["like", "look", "little"]);
   vocabListen(0, "[K] sight word: see", "see", ["see", "we", "me"]);
   vocabListen(0, "[K] sight word: my", "my", ["my", "me", "we"]);
-  // L1 · Journeys 1.1–1.3 사이트워드
+  // L1 · Journeys 1.1–1.3
   vocabListen(1, "[J1.1] sight word: they (L3)", "they", ["they", "then", "the"]);
   vocabListen(1, "[J1.1] sight word: friend (L5)", "friend", ["friend", "find", "fried"]);
   vocabListen(1, "[J1.2] sight word: said (L6)", "said", ["said", "sad", "sand"]);
@@ -180,82 +180,88 @@
   vocab(1, "[J1.1] sight word in context: help (L1)", "Can you ___ me carry this bag?", ["help", "sing", "funny"]);
   vocab(1, "[J1.1] sight word in context: many (L5)", "I have ___ toys in my box.", ["many", "who", "pull"]);
   vocab(1, "[J1.3] sight word in context: water (L11)", "Fish swim in the ___.", ["water", "brown", "never"]);
-  vocab(1, "[J1.3] sight word in context: cold (L11)", "Put on your hat. It is ___ outside!", ["cold", "blue", "where"]);
   vocab(1, "[J1.3] sight word in context: know (L12)", "I ___ how to ride a bike.", ["know", "out", "been"]);
   vocab(1, "[J1.3] sight word in context: open (L13)", "Please ___ the door for me.", ["open", "grow", "yellow"]);
-  // L2 · Journeys 1.4–1.6 사이트워드
+  vocab(1, "[J1.2] opposites (basic)", "The opposite of 'hot' is ___.", ["cold", "big", "wet"]);
+  // L2 · Journeys 1.4–1.6
   vocab(2, "[J1.4] sight word in context: because (L16)", "I wore my coat ___ it was cold.", ["because", "around", "light"]);
   vocab(2, "[J1.4] sight word in context: before (L16)", "Wash your hands ___ you eat.", ["before", "under", "maybe"]);
   vocab(2, "[J1.4] sight word in context: laugh (L19)", "The clown was so funny. We all began to ___.", ["laugh", "wash", "carry"]);
-  vocab(2, "[J1.4] sight word in context: mother (L20)", "My ___ reads me a story at night.", ["mother", "paper", "ground"]);
-  vocab(2, "[J1.5] sight word in context: night (L21)", "The stars come out at ___.", ["night", "noise", "world"]);
+  vocab(2, "[J1.4] more / less (L16)", "I have two cookies. Tom has five cookies. Tom has ___ cookies than I do.", ["more", "less", "fewer"]);
   vocab(2, "[J1.5] sight word in context: young (L22)", "A puppy is a ___ dog.", ["young", "loudly", "eight"]);
-  vocab(2, "[J1.5] sight word in context: together (L23)", "We built the tower ___. It was fun to work as a team.", ["together", "nothing", "along"]);
+  vocab(2, "[J1.5] sight word in context: together (L23)", "We cleaned the room ___. It was fun to work as a team.", ["together", "nothing", "along"]);
   vocab(2, "[J1.6] sight word in context: surprised (L26)", "Mia opened the box and saw a puppy! She was so ___.", ["surprised", "studied", "pushed"]);
-  vocab(2, "[J1.6] sight word in context: above (L26)", "The sun is high ___ the trees.", ["above", "near", "once"]);
   vocab(2, "[J1.6] sight word in context: enough (L27)", "There is ___ cake for everyone. We each get a piece.", ["enough", "always", "toward"]);
-  // L3 · Journeys 2.1: 다의어, 문맥, 접두사 un-/re-, 동음이의어, 복합어, 동의어, -er/-est, 관용어
-  vocab(3, "[J2.1] multiple-meaning words (L3)", "\"This bag is light. I can carry it with one hand.\" Here, 'light' means ___.", ["not heavy", "bright", "a lamp"]);
-  vocab(3, "[J2.1] context clues (L4)", "Tom was lost, so he used a ___ to find his way.", ["map", "spoon", "pillow"]);
-  vocab(3, "[J2.1] prefix un- (L6)", "'Unlock' means ___.", ["to open a lock", "to lock again", "to lock tight"]);
-  vocab(3, "[J2.1] prefix re- (L6)", "'Redo' means ___.", ["to do again", "to not do", "to do slowly"]);
-  vocab(3, "[J2.1] homophones (L7)", "Which word sounds like 'sea' but means 'to look with your eyes'?", ["see", "say", "sew"]);
-  vocab(3, "[J2.1] compound words (L8)", "'Sunflower' is made of which two words?", ["sun + flower", "sunf + lower", "sunflo + wer"]);
-  vocab(3, "[J2.1] synonyms (L9)", "Which word means 'scared'?", ["afraid", "angry", "proud"]);
-  vocab(3, "[J2.1] synonyms (L9)", "Which word means 'to look for'?", ["search", "shout", "share"]);
-  vocab(3, "[J2.1] suffixes -er, -est (L10)", "'Tallest' means ___.", ["the most tall", "a little tall", "not tall"]);
+  vocab(2, "[J1.4] opposites", "The library is quiet, but the playground is ___.", ["loud", "small", "wet"]);
+  vocab(2, "[J1.5] opposites", "This box is empty. That box is ___ of toys.", ["full", "under", "after"]);
+  // L3 · Journeys 2.1: 2.1 교재의 새 어휘 + 다의어, un-/re-, 동음이의어, 복합어, 동의어, -est, 관용어
+  vocab(3, "[J2.1] new words: comfortable", "This chair is soft and ___. I could sit in it all day.", ["comfortable", "crowded", "broken"]);
+  vocab(3, "[J2.1] new words: borrow", "May I ___ your pencil? I will give it back after class.", ["borrow", "explain", "replace"]);
+  vocab(3, "[J2.1] new words: explained", "The teacher ___ the rules, so everyone understood the game.", ["explained", "borrowed", "covered"]);
+  vocab(3, "[J2.1] new words: challenge", "Climbing the tall hill was a big ___, but Mina did not give up.", ["challenge", "blanket", "notebook"]);
+  vocab(3, "[J2.1] multiple-meaning words (L3)", "\"Please ring the bell.\" Here, 'ring' means ___.", ["to make a sound", "a circle you wear", "a place for boxing"]);
+  vocab(3, "[J2.1] prefix un- (L6)", "'Unfair' means ___.", ["not fair", "fair again", "very fair"]);
+  vocab(3, "[J2.1] prefix re- (L6)", "'Retell' means ___.", ["to tell again", "to not tell", "to tell quietly"]);
+  vocab(3, "[J2.1] homophones (L7)", "Which word sounds like 'no' but means 'to understand'?", ["know", "now", "new"]);
+  vocab(3, "[J2.1] compound words (L8)", "'Notebook' is made of which two words?", ["note + book", "not + ebook", "noteb + ook"]);
+  vocab(3, "[J2.1] synonyms (L9)", "Which word means almost the same as 'shout'?", ["yell", "whisper", "listen"]);
+  vocab(3, "[J2.1] suffix -est (L10)", "'Bravest' means ___.", ["the most brave", "a little brave", "not brave"]);
   vocab(3, "[J2.1] idioms (L12)", "Dad said, \"It's raining cats and dogs!\" He means ___.", ["it is raining very hard", "pets are falling from the sky", "it is a sunny day"]);
-  vocab(3, "[J2.1] context clues (L4)", "Ana felt ___ when her team won. She smiled and cheered.", ["proud", "lonely", "bored"]);
-  vocab(3, "[J2.1] science words", "Plants need water and ___ to grow.", ["sunlight", "sugar", "paper"]);
-  // L4 · Journeys 2.2: 동형이의어, 반의어, -y/-ful, 뜻의 정도, over-, 문맥
-  vocab(4, "[J2.2] homographs (L16)", "In which sentence is 'bat' an animal?", ["The bat flew out of the cave.", "He hit the ball with a bat.", "It is my turn to bat."]);
-  vocab(4, "[J2.2] antonyms (L17)", "The opposite of 'quiet' is ___.", ["loud", "calm", "slow"]);
-  vocab(4, "[J2.2] antonyms (L24)", "The opposite of 'empty' is ___.", ["full", "open", "clean"]);
-  vocab(4, "[J2.2] antonyms (L29)", "The opposite of 'ancient' is ___.", ["new", "old", "large"]);
-  vocab(4, "[J2.2] suffix -ful (L18)", "A 'helpful' friend is ___.", ["full of help", "without help", "helped again"]);
-  vocab(4, "[J2.2] shades of meaning (L19)", "Which word is the LOUDEST way to speak?", ["shout", "talk", "whisper"]);
-  vocab(4, "[J2.2] prefix over- (L20)", "If a cup 'overflows', the water ___.", ["goes over the top", "stays at the bottom", "freezes into ice"]);
-  vocab(4, "[J2.2] using context (L25)", "Dex was a loyal dog. He always stayed by his owner's side. 'Loyal' means ___.", ["faithful", "noisy", "sleepy"]);
-  vocab(4, "[J2.2] classify and categorize (L28)", "Rain, snow, and wind are kinds of ___.", ["weather", "food", "clothes"]);
+  // L4 · Journeys 2.2: 2.2 교재의 새 어휘 + 동형이의어, 반의어, -y, 뜻의 정도, over-, 분류
+  vocab(4, "[J2.2] new words: disappointed", "Max was ___ when the trip was canceled. He had waited all week.", ["disappointed", "prepared", "fortunate"]);
+  vocab(4, "[J2.2] new words: eagerly", "Eli ___ waited for the bus. He couldn't wait to see the zoo!", ["eagerly", "sadly", "sleepily"]);
+  vocab(4, "[J2.2] new words: imaginary", "A dragon is an ___ animal. It is not real.", ["imaginary", "ordinary", "absent"]);
+  vocab(4, "[J2.2] new words: inventor", "An ___ is a person who makes something new for the first time.", ["inventor", "traveler", "neighbor"]);
+  vocab(4, "[J2.2] homographs (L16)", "In which sentence does 'wind' mean moving air?", ["The wind blew my hat away.", "Please wind the old clock.", "The roads wind up the hill."]);
+  vocab(4, "[J2.2] antonyms (L17)", "The opposite of 'absent' is ___.", ["present", "late", "sleepy"]);
+  vocab(4, "[J2.2] suffix -y (L18)", "A 'cloudy' sky has ___.", ["many clouds", "no clouds", "one cloud"]);
+  vocab(4, "[J2.2] shades of meaning (L19)", "Which word means 'to eat very fast'?", ["gobble", "nibble", "sip"]);
+  vocab(4, "[J2.2] prefix over- (L20)", "If you 'oversleep', you ___.", ["sleep too long", "sleep again", "do not sleep"]);
+  vocab(4, "[J2.2] using context (L25)", "We were ___ to find a dry place just before the storm started.", ["fortunate", "harsh", "absent"]);
+  vocab(4, "[J2.2] classify and categorize (L28)", "Nickels, dimes, and quarters are kinds of ___.", ["coins", "tickets", "buttons"]);
   vocab(4, "[J2.2] science words", "A baby frog is called a ___.", ["tadpole", "cub", "chick"]);
-  vocab(4, "[J2.2] science words", "A plant takes in water through its ___.", ["roots", "petals", "seeds"]);
-  // L5 · Journeys 3.1: 문맥, 반의어, mis-, -able/-ible, 동의어, -less/-ful/-ous, in-/im-
-  vocab(5, "[J3.1] context clues (L1)", "Mia was exhausted after the long race. She wanted to sleep. 'Exhausted' means ___.", ["very tired", "very happy", "very hungry"]);
-  vocab(5, "[J3.1] antonyms (L3)", "Which word means the opposite of 'generous'?", ["selfish", "kind", "brave"]);
-  vocab(5, "[J3.1] prefix mis- (L5)", "'Misspell' means to spell a word ___.", ["the wrong way", "again", "very well"]);
-  vocab(5, "[J3.1] suffixes -able, -ible (L6)", "A 'washable' shirt ___.", ["can be washed", "cannot be washed", "was washed before"]);
-  vocab(5, "[J3.1] synonyms (L7)", "Which word means the same as 'enormous'?", ["huge", "tiny", "thin"]);
-  vocab(5, "[J3.1] synonyms (L7)", "Which word means the same as 'repair'?", ["fix", "break", "carry"]);
-  vocab(5, "[J3.1] context clues (L8)", "The path was so narrow that only one person could walk on it. 'Narrow' means ___.", ["not wide", "very long", "very dark"]);
-  vocab(5, "[J3.1] context clues (L8)", "Ben was curious about the box. He wanted to know what was inside. 'Curious' means ___.", ["wanting to know", "feeling sleepy", "feeling angry"]);
-  vocab(5, "[J3.1] suffixes -less, -ful, -ous (L11)", "A 'dangerous' road is ___.", ["full of danger", "without danger", "a little safe"]);
-  vocab(5, "[J3.1] prefixes in-, im- (L14)", "'Impossible' means ___.", ["not possible", "very possible", "possible again"]);
-  // L6 · Journeys 3.2: -ly, 어근, pre-/re-/bi-, non-, -er, 뜻의 정도, -less, 유추
-  vocab(6, "[J3.2] suffix -ly (L17)", "In 'She smiled happily,' the word 'happily' tells ___.", ["how she smiled", "when she smiled", "where she smiled"]);
+  // L5 · Journeys 3.1: 3.1 교재의 새 어휘 + 문맥, 사전 순서, 낱말 가족, mis-, -able, 뜻의 정도, -less, 관용어, im-
+  vocab(5, "[J3.1] context clues (L1)", "After hiking all day, the campers were ___ and went to sleep early.", ["fatigued", "elated", "sensible"]);
+  vocab(5, "[J3.1] dictionary order (L2)", "Which word comes FIRST in a dictionary?", ["courage", "crocodile", "curious"]);
+  vocab(5, "[J3.1] antonyms (L3)", "The opposite of 'generous' is ___.", ["selfish", "kind", "brave"]);
+  vocab(5, "[J3.1] word families (L4)", "Which word belongs to the same word family as 'act'?", ["actor", "ant", "attic"]);
+  vocab(5, "[J3.1] prefix mis- (L5)", "If you 'misunderstand' someone, you understand them ___.", ["the wrong way", "again", "very well"]);
+  vocab(5, "[J3.1] suffix -able (L6)", "If a pair of shoes is 'comfortable' and 'washable', you can ___ them.", ["wash", "eat", "fold in half"]);
+  vocab(5, "[J3.1] synonyms (L7)", "Which word means the same as 'elated'?", ["very happy", "very tired", "very angry"]);
+  vocab(5, "[J3.1] context clues (L8)", "It was ___ that the dog ate the cake. There were crumbs on his nose!", ["obvious", "impossible", "available"]);
+  vocab(5, "[J3.1] shades of meaning (L10)", "Which word shows the STRONGEST anger?", ["furious", "upset", "annoyed"]);
+  vocab(5, "[J3.1] suffix -less (L11)", "A 'fearless' explorer is ___.", ["not afraid", "full of fear", "afraid again"]);
+  vocab(5, "[J3.1] idioms (L12)", "Before the show, Dad told me, \"Break a leg!\" He meant ___.", ["Good luck!", "Be careful!", "Go to the doctor!"]);
+  vocab(5, "[J3.1] prefix im- (L14)", "'Impossible' means ___.", ["not possible", "very possible", "possible again"]);
+  // L6 · Journeys 3.2: 3.2 교재의 새 어휘 + -ly, 어근, bi-, non-, 뜻의 정도, -ness, 유추
+  vocab(6, "[J3.2] context clues (L16)", "Recycling bottles helps ___ the amount of trash we make.", ["reduce", "protect", "perform"]);
+  vocab(6, "[J3.2] suffix -ly (L17)", "The bread was ___ baked, so it was still warm.", ["freshly", "fresh", "freshness"]);
   vocab(6, "[J3.2] word roots (L18)", "'Transport' and 'portable' share the root 'port'. 'Port' means ___.", ["carry", "write", "see"]);
-  vocab(6, "[J3.2] prefix pre- (L19)", "'Preheat the oven' means to heat it ___.", ["before cooking", "after cooking", "two times"]);
-  vocab(6, "[J3.2] prefix bi- (L19)", "A 'bicycle' has ___ wheels.", ["two", "three", "four"]);
-  vocab(6, "[J3.2] prefix re- (L19)", "'Reread' means ___.", ["read again", "not read", "read slowly"]);
-  vocab(6, "[J3.2] prefix non- (L21)", "A 'nonstop' flight flies ___.", ["without stopping", "with many stops", "only at night"]);
-  vocab(6, "[J3.2] suffix -er (L23)", "teach + ___ = a person who teaches", ["-er", "-ful", "-ly"]);
-  vocab(6, "[J3.2] suffix -less (L25)", "A 'careless' person is ___.", ["not careful", "very careful", "careful again"]);
-  vocab(6, "[J3.2] analogies (L25)", "Hot is to cold as up is to ___.", ["down", "top", "high"]);
-  vocab(6, "[J3.2] academic word", "An animal's 'habitat' is ___.", ["the place where it lives", "the food it eats", "the sound it makes"]);
-  vocab(6, "[J3.2] academic word", "A scientist does an ___ to test an idea.", ["experiment", "excuse", "envelope"]);
-  // L7 · Journeys Grade 4: 접두사 dis-/il-/ir-, 그리스·라틴 어원, 비유, 속담, -ion, 학습 어휘
-  vocab(7, "[G4] prefixes dis-, il-, ir- (L1–2)", "'Disagree' means ___.", ["not agree", "agree again", "agree a lot"]);
+  vocab(6, "[J3.2] prefix bi- (L19)", "A 'bilingual' person can speak ___ languages.", ["two", "three", "no"]);
+  vocab(6, "[J3.2] prefix non- (L21)", "A 'nonstop' train goes to the city ___.", ["without stopping", "with many stops", "only at night"]);
+  vocab(6, "[J3.2] word roots (L22)", "'Geo' means 'earth.' A geologist studies ___.", ["rocks and the earth", "stars and planets", "animals in the sea"]);
+  vocab(6, "[J3.2] shades of meaning (L24)", "Which word means 'to walk slowly and happily for fun'?", ["stroll", "march", "rush"]);
+  vocab(6, "[J3.2] suffix -ness (L25)", "'Shyness' is the feeling of being ___.", ["shy", "brave", "sleepy"]);
+  vocab(6, "[J3.2] analogies (L25)", "Bird is to nest as bee is to ___.", ["hive", "flower", "honey"]);
+  vocab(6, "[J3.2] new words: achievement", "Finishing the long race was a big ___ for my grandpa.", ["achievement", "explanation", "confusion"]);
+  vocab(6, "[J3.2] new words: confusion", "There was a lot of ___ because two teams came to the field at the same time.", ["confusion", "achievement", "growth"]);
+  vocab(6, "[J3.2] academic word", "To 'predict' means to ___.", ["guess what will happen", "remember what happened", "explain a word"]);
+  // L7 · Journeys Grade 4: 4학년 교재의 새 어휘 + il-/ir-, 그리스·라틴 어원, 비유, 속담, -ion
+  vocab(7, "[G4] prefixes il-, ir- (L2)", "'Illegal' means ___.", ["not allowed by law", "very legal", "legal again"]);
   vocab(7, "[G4] Greek word parts (L7)", "In 'telephone' and 'telescope', 'tele' means ___.", ["far away", "sound", "small"]);
   vocab(7, "[G4] figurative language (L8)", "\"The classroom was a zoo today.\" This means the classroom was ___.", ["noisy and wild", "full of animals", "very quiet"]);
-  vocab(7, "[G4] adages and proverbs (L18)", "'The early bird catches the worm' means ___.", ["people who start early often do well", "birds like to eat worms", "you should wake up when it rains"]);
-  vocab(7, "[G4] suffixes -ion, -ation (L17)", "The noun form of 'decide' is ___.", ["decision", "decided", "decisive"]);
-  vocab(7, "[G4] Latin roots", "Which word means 'able to be seen'?", ["visible", "invisible", "visitor"]);
+  vocab(7, "[G4] adages and proverbs (L18)", "'The early bird catches the worm' means ___.", ["people who start early often succeed", "birds like to eat worms", "you should wake up when it rains"]);
+  vocab(7, "[G4] suffix -ation (L17)", "The noun form of 'imagine' is ___.", ["imagination", "imagined", "imaginary"]);
+  vocab(7, "[G4] new words: humid", "The air was hot and ___, so my shirt felt wet and sticky.", ["humid", "arid", "frozen"]);
+  vocab(7, "[G4] new words: estimate", "We ___ that the trip will take about two hours.", ["estimate", "approach", "recommend"]);
+  vocab(7, "[G4] new words: patience", "Learning to play the violin takes a lot of ___. You must practice slowly every day.", ["patience", "appearance", "geography"]);
   vocab(7, "[G4] using context", "The desert is so arid that few plants can grow there. 'Arid' means ___.", ["very dry", "very cold", "very crowded"]);
-  vocab(7, "[G4] academic word", "A 'biography' is a book about ___.", ["a real person's life", "an imaginary world", "how to cook food"]);
-  vocab(7, "[G4] academic word", "To 'transport' something means to ___.", ["carry it from one place to another", "build it again", "break it into pieces"]);
   vocab(7, "[G4] antonyms", "Which word means the opposite of 'scarce'?", ["plentiful", "rare", "tiny"]);
 
   /* =====================================================================
-     🌿 GRAMMAR (문법) — Reader's Notebook 문법 순서 (괄호 안 = Lesson)
+     🌿 GRAMMAR (문법)
+     문법 표현은 "교재 지문에서 처음 접하는 시기"를 기준으로, 단계가 올라갈수록
+     그 단계의 어휘를 쓰고 문장도 길고 복잡해지도록 만들었습니다. (괄호 = Lesson)
      ===================================================================== */
   // L0 · Kindergarten
   grammar(0, "[K] article an", "This is ___ apple.", ["an", "a", "two"], "🍎");
@@ -264,9 +270,9 @@
   grammar(0, "[K] be verb: you are", "You ___ my friend.", ["are", "am", "is"]);
   grammar(0, "[K] be verb: it is", "It ___ red.", ["is", "am", "are"], "🔴");
   grammar(0, "[K] article an", "I have ___ egg.", ["an", "a", "two"], "🥚");
-  grammar(0, "[K] possessive my", "Hello! ___ name is Mia.", ["My", "I", "Me"]);
+  grammar(0, "[K] possessive my", "___ name is Mia.", ["My", "I", "Me"]);
   grammar(0, "[K] plural -s", "I see two ___.", ["dogs", "dog", "a dog"], "🐶🐶");
-  // L1 · Journeys 1.1–1.3
+  // L1 · Journeys 1.1–1.3: 짧은 문장
   grammar(1, "[J1.1] nouns for places (L1)", "Which word names a place?", ["park", "run", "happy"]);
   grammar(1, "[J1.1] possessive nouns (L2)", "This is the ___ bone.", ["dog's", "dogs", "dog"], "🐶🦴");
   grammar(1, "[J1.1] action verbs (L3)", "Which word is an action?", ["jump", "blue", "hat"]);
@@ -277,80 +283,82 @@
   grammar(1, "[J1.3] subjects and verbs (L13)", "The cat ___ milk.", ["drinks", "drink", "drinking"], "🐱🥛");
   grammar(1, "[J1.3] subjects and verbs (L13)", "The ducks ___ in the pond.", ["swim", "swims", "swimming"], "🦆🦆");
   grammar(1, "[J1.3] verbs and time: past -ed (L14)", "Yesterday, I ___ soccer with my friends.", ["played", "play", "playing"]);
-  grammar(1, "[J1.3] the verb be (L15)", "They ___ my friends.", ["are", "is", "am"]);
-  grammar(1, "[J1.3] the verb be: was / were (L15)", "The kids ___ at the park yesterday.", ["were", "was", "is"]);
-  // L2 · Journeys 1.4–1.6
+  grammar(1, "[J1.3] the verb be (L15)", "The kids ___ at the park yesterday.", ["were", "was", "is"]);
+  grammar(1, "[J1.2] should (in stories)", "It is very sunny. You ___ wear a hat.", ["should", "did", "was"]);
+  // L2 · Journeys 1.4–1.6: 의문문, 복합문, 미래, 비교, 대명사, must
   grammar(2, "[J1.4] questions (L16)", "___ do you live? I live in Seoul.", ["Where", "What", "Who"]);
-  grammar(2, "[J1.4] questions (L16)", "Which sentence is a question?", ["Can you swim?", "I can swim.", "Swim to me."]);
+  grammar(2, "[J1.4] comparing: -er (L16)", "This box is ___ than that one. I can't lift it!", ["heavier", "heavy", "heaviest"]);
   grammar(2, "[J1.4] compound sentences (L17)", "I wanted to play outside, ___ it was raining.", ["but", "and", "or"]);
   grammar(2, "[J1.4] months and days (L18)", "Which one is written correctly?", ["My birthday is in May.", "my birthday is in may.", "My birthday is in may."]);
-  grammar(2, "[J1.4] future with will (L19)", "Tomorrow, we ___ go to the zoo.", ["will", "were", "did"]);
-  grammar(2, "[J1.4] future with going to (L19)", "Look at the dark clouds! It is going to ___.", ["rain", "rains", "rained"]);
+  grammar(2, "[J1.4] future with will / going to (L19)", "Look at the dark clouds! It is going to ___.", ["rain", "rains", "rained"]);
   grammar(2, "[J1.4] prepositions (L20)", "I put my books ___ my bag.", ["in", "at", "of"]);
+  grammar(2, "[J1.4] must (in stories)", "We ___ stop when the light is red.", ["must", "did", "are"]);
   grammar(2, "[J1.5] subject pronouns (L21)", "Lily likes to paint. ___ paints every day.", ["She", "He", "They"]);
   grammar(2, "[J1.5] pronouns I and me (L22)", "Mom gave the cookies to Tom and ___.", ["me", "I", "my"]);
   grammar(2, "[J1.5] possessive pronouns (L23)", "This bike belongs to Sam. It is ___ bike.", ["his", "he", "him"]);
   grammar(2, "[J1.6] exclamations (L26)", "Which sentence is an exclamation?", ["What a big fish!", "Is that a fish?", "I see a fish."]);
-  grammar(2, "[J1.6] adverbs (L29)", "Kai ran ___ to catch the bus.", ["quickly", "quick", "quicker"]);
-  // L3 · Journeys 2.1
-  grammar(3, "[J2.1] subjects (L1)", "What is the subject? \"My brother reads a book.\"", ["My brother", "reads", "a book"]);
-  grammar(3, "[J2.1] singular and plural nouns (L5)", "After dinner, we washed all the ___.", ["dishes", "dishs", "dish"]);
-  grammar(3, "[J2.1] more plural nouns (L6)", "I saw three ___ in the barn.", ["mice", "mouses", "mouse"]);
-  grammar(3, "[J2.1] collective nouns (L6)", "A ___ of birds flew over the lake.", ["flock", "pack", "bunch"]);
-  grammar(3, "[J2.1] proper nouns (L7)", "Which one is written correctly?", ["We visited Busan in July.", "we visited busan in july.", "We visited busan in July."]);
-  grammar(3, "[J2.1] verbs in the present (L9)", "My dad ___ to work every day.", ["drives", "drive", "driving"]);
-  grammar(3, "[J2.1] verbs in the present, past, future (L10)", "Next week, Ana ___ her grandma.", ["will visit", "visited", "visits"]);
-  grammar(3, "[J2.1] compound sentences (L11)", "Which one is a compound sentence?", ["I ran fast, and I won the race.", "I ran fast.", "Running very fast."]);
-  grammar(3, "[J2.1] compound sentences (L12)", "It was raining, ___ we stayed inside.", ["so", "but", "or"]);
-  grammar(3, "[J2.1] compound sentences (L12)", "Do you want milk ___ juice?", ["or", "but", "so"]);
-  grammar(3, "[J2.1] quotation marks (L13)", "Which one is written correctly?", ["\"I like pie,\" said Max.", "\"I like pie, said Max.\"", "I like pie,\" said Max."]);
-  grammar(3, "[J2.1] abbreviations (L15)", "What is the short way to write 'Doctor'?", ["Dr.", "Do.", "Dc."]);
+  grammar(2, "[J1.6] adjectives that compare (L30)", "Of the three dogs, Max is the ___.", ["tallest", "taller", "tall"]);
+  // L3 · Journeys 2.1: 문장이 길어지고 2학년 어휘 사용
+  grammar(3, "[J2.1] subjects (L1)", "What is the subject? \"The children in my class planted a garden.\"", ["The children in my class", "planted", "a garden"]);
+  grammar(3, "[J2.1] plural nouns -es (L5)", "The ___ in the garden were full of ripe berries.", ["bushes", "bushs", "bush"]);
+  grammar(3, "[J2.1] more plural nouns (L6)", "Both of my ___ hurt after the long hike.", ["feet", "foots", "feets"]);
+  grammar(3, "[J2.1] collective nouns (L6)", "A ___ of cows was eating grass next to the barn.", ["herd", "flock", "swarm"]);
+  grammar(3, "[J2.1] proper nouns (L7)", "Which one is written correctly?", ["Last Saturday, we visited Busan with Aunt Mina.", "last saturday, we visited busan with aunt mina.", "Last saturday, we visited Busan with aunt Mina."]);
+  grammar(3, "[J2.1] verbs in the present (L9)", "Every morning, my grandma ___ the plants before breakfast.", ["waters", "water", "watering"]);
+  grammar(3, "[J2.1] verbs in the past (L10)", "Last night, the wind ___ so hard that our tent fell down.", ["blew", "blows", "will blow"]);
+  grammar(3, "[J2.1] compound sentences (L11)", "Lena wanted to borrow a book, ___ the library was closed.", ["but", "so", "or"]);
+  grammar(3, "[J2.1] compound sentences (L12)", "The path was icy, ___ we walked very carefully.", ["so", "but", "or"]);
+  grammar(3, "[J2.1] quotation marks (L13)", "Which one is written correctly?", ["\"Can you help me carry this?\" asked Mr. Kim.", "\"Can you help me carry this? asked Mr. Kim.\"", "Can you help me carry this?\" asked Mr. Kim."]);
+  grammar(3, "[J2.1] abbreviations (L15)", "What is the short way to write 'Mister Lee'?", ["Mr. Lee", "Ms. Lee", "Mtr. Lee"]);
+  grammar(3, "[J2.1] types of sentences (L3)", "Which sentence is a command?", ["Please put the crayons back in the box.", "What a beautiful painting!", "Did you finish your picture?"]);
   // L4 · Journeys 2.2
-  grammar(4, "[J2.2] pronouns (L16)", "Grandpa called Tom and Ana. He called ___.", ["them", "they", "their"]);
-  grammar(4, "[J2.2] subject-verb agreement (L17)", "She ___ two brothers.", ["has", "have", "having"]);
-  grammar(4, "[J2.2] the verb be (L18)", "My friends ___ at the library yesterday.", ["were", "was", "are"]);
-  grammar(4, "[J2.2] commas in dates (L19)", "Which date is written correctly?", ["May 5, 2025", "May, 5 2025", "May 5 2025,"]);
-  grammar(4, "[J2.2] irregular verbs (L23)", "Yesterday we ___ a rainbow.", ["saw", "seed", "see"]);
-  grammar(4, "[J2.2] irregular action verbs (L24)", "Max ___ to school late this morning.", ["came", "comed", "come"]);
-  grammar(4, "[J2.2] contractions (L26)", "They ___ coming to the party. They are sick.", ["aren't", "isn't", "wasn't"]);
-  grammar(4, "[J2.2] adverbs (L27)", "The turtle walked ___.", ["slowly", "slow", "slower"], "🐢");
-  grammar(4, "[J2.2] possessive pronouns (L29)", "That pencil is not yours. It is ___.", ["mine", "me", "my"]);
-  grammar(4, "[J2.2] adjectives that compare (L30)", "An elephant is ___ than a dog.", ["bigger", "big", "biggest"]);
-  grammar(4, "[J2.2] adjectives that compare (L30)", "She is the ___ runner in our class.", ["fastest", "faster", "fast"]);
+  grammar(4, "[J2.2] pronouns (L16)", "Grandpa took Mina and me to the fair. He bought ___ some popcorn.", ["us", "we", "our"]);
+  grammar(4, "[J2.2] subject-verb agreement (L17)", "My neighbor and her son ___ a small vegetable garden.", ["have", "has", "having"]);
+  grammar(4, "[J2.2] the verb be (L18)", "The cookies on the plate ___ still warm when we got home.", ["were", "was", "is"]);
+  grammar(4, "[J2.2] commas in dates (L19)", "Which one is written correctly?", ["We moved here on June 3, 2024.", "We moved here on June, 3 2024.", "We moved here on June 3 2024,"]);
+  grammar(4, "[J2.2] commas in a series (L20)", "Which sentence uses commas correctly?", ["We packed sandwiches, apples, and juice.", "We packed, sandwiches apples and juice.", "We packed sandwiches apples, and, juice."]);
+  grammar(4, "[J2.2] adjectives (L21)", "Which word is an adjective? \"The cheerful inventor built a machine.\"", ["cheerful", "built", "machine"]);
+  grammar(4, "[J2.2] irregular verbs (L23)", "Last night, Dad ___ us a story about a brave knight.", ["told", "telled", "tells"]);
+  grammar(4, "[J2.2] irregular action verbs (L24)", "The children ___ their coats on the hooks before class.", ["hung", "hunged", "hang"]);
+  grammar(4, "[J2.2] contractions (L26)", "The travelers ___ find their tickets anywhere.", ["couldn't", "could'nt", "couldnt"]);
+  grammar(4, "[J2.2] adverbs (L27)", "The little bird sang ___ outside my window.", ["sweetly", "sweet", "sweeter"]);
+  grammar(4, "[J2.2] possessive nouns (L28)", "The two ___ tails were wagging happily.", ["dogs'", "dog's", "dogs"]);
+  grammar(4, "[J2.2] adjectives that compare (L30)", "Of all the puppies, the brown one was the ___.", ["fluffiest", "fluffier", "fluffy"]);
   // L5 · Journeys 3.1
-  grammar(5, "[J3.1] plural nouns -s, -es (L5)", "We need two ___ for the party.", ["benches", "benchs", "bench"]);
-  grammar(5, "[J3.1] verb tenses (L7)", "Last summer, we ___ to the beach every day.", ["went", "go", "will go"]);
-  grammar(5, "[J3.1] using commas (L8)", "Which sentence uses a comma correctly?", ["Yes, I can come to your party.", "Yes I can, come to your party.", "Yes I, can come to your party."]);
-  grammar(5, "[J3.1] abstract nouns (L9)", "Which word names a feeling or an idea?", ["friendship", "table", "river"]);
-  grammar(5, "[J3.1] pronouns and antecedents (L10)", "The dog wagged ___ tail.", ["its", "it's", "their"]);
-  grammar(5, "[J3.1] more plural nouns (L11)", "Two ___ were looking for food.", ["wolves", "wolfs", "wolf"]);
-  grammar(5, "[J3.1] writing quotations (L12)", "Which one is written correctly?", ["Mom asked, \"Where are you going?\"", "Mom asked, \"where are you going?\"", "Mom asked \"Where are you going\"?"]);
-  grammar(5, "[J3.1] subject-verb agreement (L13)", "The girls in my class ___ soccer after school.", ["play", "plays", "playing"]);
-  grammar(5, "[J3.1] pronoun-verb agreement (L14)", "She ___ her homework after dinner.", ["does", "do", "doing"]);
+  grammar(5, "[J3.1] predicates (L2)", "What is the predicate? \"The rescuers searched the forest all night.\"", ["searched the forest all night", "The rescuers", "the forest"]);
+  grammar(5, "[J3.1] compound sentences (L3)", "Which one is a compound sentence?", ["The storm was strong, but the old bridge did not fall.", "The storm was very strong.", "After the strong storm last night."]);
+  grammar(5, "[J3.1] verb tenses (L7)", "Tomorrow, the principal ___ the winners of the science fair.", ["will announce", "announced", "announces"]);
+  grammar(5, "[J3.1] using commas (L8)", "Which sentence uses a comma correctly?", ["Suddenly, the lights went out.", "Suddenly the, lights went out.", "Suddenly the lights, went out."]);
+  grammar(5, "[J3.1] abstract nouns (L9)", "Which word is an abstract noun (an idea or feeling)?", ["courage", "ladder", "mountain"]);
+  grammar(5, "[J3.1] pronouns and antecedents (L10)", "When the puppies saw the ball, ___ ran after it.", ["they", "it", "he"]);
+  grammar(5, "[J3.1] more plural nouns (L11)", "Many ___ fell from the trees in autumn.", ["leaves", "leafs", "leafes"]);
+  grammar(5, "[J3.1] writing quotations (L12)", "Which one is written correctly?", ["The explorer said, \"I'm certainly not afraid.\"", "The explorer said, \"i'm certainly not afraid.\"", "The explorer said \"I'm certainly not afraid\"."]);
+  grammar(5, "[J3.1] subject-verb agreement (L13)", "The box of old toys ___ in the attic.", ["is", "are", "were"]);
+  grammar(5, "[J3.1] pronoun-verb agreement (L14)", "She and her cousins ___ to the beach every summer.", ["travel", "travels", "traveling"]);
   // L6 · Journeys 3.2
-  grammar(6, "[J3.2] irregular verbs (L19)", "Sam ___ his lunch to school.", ["brought", "bringed", "brung"]);
-  grammar(6, "[J3.2] adverbs that compare (L21)", "Jin runs ___ than his brother.", ["faster", "fastest", "more fast"]);
-  grammar(6, "[J3.2] making comparisons (L22)", "My bag is ___ than yours.", ["heavier", "heavy", "heaviest"]);
-  grammar(6, "[J3.2] making comparisons (L22)", "This is the ___ day of the year.", ["hottest", "hotter", "hot"]);
-  grammar(6, "[J3.2] possessive nouns (L23)", "The ___ coats are on the hooks. (more than one student)", ["students'", "student's", "students"]);
-  grammar(6, "[J3.2] possessive pronouns (L23)", "This book is not mine. It is ___.", ["hers", "her", "she"]);
-  grammar(6, "[J3.2] possessive pronouns (L23)", "That red bike is ___. We bought it yesterday.", ["ours", "our", "us"]);
-  grammar(6, "[J3.2] complex sentences (L24)", "I wore a coat ___ it was cold.", ["because", "but", "or"]);
-  grammar(6, "[J3.2] complex sentences (L24)", "___ I got home, I ate a snack.", ["When", "But", "Or"]);
-  grammar(6, "[J3.2] complex sentences (L24)", "I read a book ___ I waited for the bus.", ["while", "because", "or"]);
-  grammar(6, "[J3.2] words that compare (L25)", "This pizza is ___ than the one we had last week.", ["better", "gooder", "best"]);
-  grammar(6, "[J3.2] commas in sentences (L28)", "Which one is written correctly?", ["Seoul, Korea", "Seoul Korea,", "Seoul; Korea"]);
+  grammar(6, "[J3.2] adjectives and articles (L16)", "We saw ___ enormous elephant at the zoo.", ["an", "a", "two"]);
+  grammar(6, "[J3.2] adjectives that compare (L17)", "This puzzle is ___ than the one we did yesterday.", ["more difficult", "difficulter", "most difficult"]);
+  grammar(6, "[J3.2] irregular verbs (L19)", "The sun ___ before we reached the top of the mountain.", ["rose", "rised", "raised"]);
+  grammar(6, "[J3.2] adverbs (L20)", "The children listened ___ to the librarian's story.", ["carefully", "careful", "more careful"]);
+  grammar(6, "[J3.2] adverbs that compare (L21)", "Of all the runners, Mia ran the ___.", ["most quickly", "more quickly", "quickliest"]);
+  grammar(6, "[J3.2] making comparisons (L22)", "This winter was the ___ one in ten years.", ["chilliest", "chillier", "most chilly"]);
+  grammar(6, "[J3.2] possessive nouns (L23)", "The ___ bicycles were parked outside the library.", ["children's", "childrens'", "childs'"]);
+  grammar(6, "[J3.2] complex sentences (L24)", "Which one is a complex sentence?", ["Although it was raining, the game continued.", "It was raining, and the game continued.", "The game continued in the rain."]);
+  grammar(6, "[J3.2] words that compare (L25)", "My cough was bad yesterday, but today it is even ___.", ["worse", "badder", "worst"]);
+  grammar(6, "[J3.2] commas in sentences (L28)", "Which one is written correctly?", ["Yes, Ms. Park, I finished my project.", "Yes Ms. Park I, finished my project.", "Yes, Ms. Park I finished, my project."]);
+  grammar(6, "[J3.2] prepositions (L29)", "The explorers walked ___ the narrow bridge to reach the island.", ["across", "among", "between"]);
+  grammar(6, "[J3.2] correct pronouns (L30)", "Between you and ___, I think the surprise party is a great idea.", ["me", "I", "mine"]);
   // L7 · Journeys Grade 4 (이상)
-  grammar(7, "[G4] progressive verb tenses (L8)", "At eight o'clock last night, I ___ a book.", ["was reading", "am reading", "will reading"]);
-  grammar(7, "[G4] modal auxiliaries (L13)", "You ___ wear a helmet when you ride a bike.", ["should", "are", "does"]);
-  grammar(7, "[G4] modal auxiliaries (L13)", "We ___ be quiet in the library. It's a rule.", ["must", "did", "were"]);
-  grammar(7, "[G4] relative pronouns (L19)", "The boy ___ won the race is my brother.", ["who", "which", "where"]);
-  grammar(7, "[G4] relative pronouns (L19)", "This is the book ___ I told you about.", ["which", "who", "where"]);
-  grammar(7, "[G4] negatives (L22)", "I don't have ___ money left.", ["any", "no", "none"]);
-  grammar(7, "[G4+] present perfect", "I have ___ this book three times.", ["read", "reading", "reads"]);
+  grammar(7, "[G4] progressive verb tenses (L8)", "While I ___ my homework, the power suddenly went out.", ["was doing", "am doing", "will doing"]);
+  grammar(7, "[G4] modal auxiliaries (L13)", "It ___ snow tonight, so bring your boots just in case.", ["might", "must", "did"]);
+  grammar(7, "[G4] participles (L14)", "Be careful! There is ___ glass all over the kitchen floor.", ["broken", "breaking", "broke"]);
+  grammar(7, "[G4] prepositional phrases (L18)", "Which words are a prepositional phrase? \"The fox hid beneath the fallen log.\"", ["beneath the fallen log", "The fox", "hid beneath"]);
+  grammar(7, "[G4] relative pronouns (L19)", "The scientist ___ discovered the fossil gave a speech at our school.", ["who", "which", "whose"]);
+  grammar(7, "[G4] relative pronouns (L19)", "That is the author ___ books have won many awards.", ["whose", "who's", "who"]);
+  grammar(7, "[G4] negatives (L22)", "We searched all morning, but we couldn't find ___ shells on the beach.", ["any", "no", "none"]);
+  grammar(7, "[G4] comparisons (L26)", "This trail is ___ dangerous than the one by the river, so let's take it.", ["less", "least", "fewer"]);
   grammar(7, "[G4+] present perfect", "She has ___ in Seoul since 2020.", ["lived", "live", "living"]);
-  grammar(7, "[G4+] conditional", "If it ___ tomorrow, we will stay home.", ["rains", "will rain", "rained"]);
-  grammar(7, "[G4+] conjunction although", "___ it was raining, we played outside.", ["Although", "Because", "So"]);
+  grammar(7, "[G4+] conjunction although", "___ the weather was humid, we played outside all afternoon.", ["Although", "Because", "So"]);
 
   /* =====================================================================
      📖 READING — 레벨당 지문 2개 이상 × 3문항 (모두 창작 지문)
@@ -588,5 +596,5 @@
     ]);
 
   window.QUESTION_BANK = bank;
-  window.QUESTION_BANK_VERSION = 3;   // 3판 (2026-12-11 Reader's Notebook 전체 기준으로 재배치)
+  window.QUESTION_BANK_VERSION = 3;   // 3판 (2026-12-11 Reader's Notebook 전체 + 단계별 어휘 수준 기준으로 재배치)
 })();
