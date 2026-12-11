@@ -937,7 +937,7 @@ function createGeminiClient({ limiter, getKey, getModels, fetchImpl, retryDelayM
     "journeysStart uses Journeys book codes: K (below Grade 1), 1.1-1.6, 2.1, 2.2, 3.1, 3.2 (e.g. 'Journeys 1.3').",
     "Lexile values are strings such as 'BR200L', '150L', '450L'. ar.min and ar.max are numbers with one decimal, min <= max.",
     "strengths and gaps: short English skill phrases (1-3 each).",
-    "parentSummaryKo: 3-5 warm, clear Korean sentences for parents (no student name). teacherNotesKo: 3-5 numbered Korean teaching points.",
+    "parentSummaryKo: 3-5 warm, clear Korean sentences for parents. Never use a name; refer to the child only as '자녀분' (the app replaces it with the name). Write area names in Korean only: 파닉스, 어휘, 문법, 독해 (never mix Korean and English letters in one word). teacherNotesKo: 3-5 numbered Korean teaching points.",
     "Set confidence to 'low' when few items were answered or an area was skipped."
   ].join(" ");
 
@@ -1474,11 +1474,14 @@ const Scorer = (() => {
     "2.1", "2.2", "3.1", "3.2", "4.1", "4.2", "4.2+"
   ];
 
+  const AR_BY_BOOK = { "K": [0.0, 0.9], "1.1": [1.0, 1.2], "1.2": [1.1, 1.3], "1.3": [1.2, 1.5], "1.4": [1.4, 1.7], "1.5": [1.6, 1.8],
+    "1.6": [1.7, 1.9], "2.1": [2.0, 2.4], "2.2": [2.5, 2.9], "3.1": [3.0, 3.4], "3.2": [3.5, 3.9], "4.2+": [4.0, 4.9] };
   function arRange(ge) {
     if (ge === null || ge === undefined) return null;
-    // AR은 학년 단위 구간으로 표시: 0.0–0.9, 1.0–1.9, 2.0–2.9, 3.0–3.9, 4.0–4.9
-    const base = clamp(Math.floor(ge), 0, 4);
-    return { min: base, max: r1(base + 0.9) };
+    // AR은 Journeys 교재 단계에 맞춘 좁은 범위로 표시 (예: 1.4권 → 1.4–1.7)
+    const code = journeysOf(ge).code;
+    const [min, max] = AR_BY_BOOK[code] || [clamp(Math.floor(ge), 0, 4), clamp(Math.floor(ge), 0, 4) + 0.9];
+    return { min, max };
   }
   function lexileOf(ar) {
     let v = AR_LEXILE[AR_LEXILE.length - 1][1];
@@ -1737,12 +1740,39 @@ const Report = (() => {
   }
 
   // AI 없이 만드는 학부모용 요약
+  // AI 문장의 섞인 글자 바로잡기 (예: "파onics" → "파닉스")
+  function cleanKo(t) {
+    return String(t || "").replace(/파\s*[oO]nics|파닉\s*[sS]|파\s*닉\s*스/g, "파닉스").replace(/어\s*휘/g, "어휘").replace(/독\s*해/g, "독해");
+  }
+  // 이름 뒤 조사: 한글은 받침으로, 영어 이름은 l·m·n·ng로 끝나면 받침이 있는 것으로 봄 (Ethan이, Ella가)
+  function hasBatchim(name) {
+    const ch = name.trim().slice(-1);
+    const code = ch.charCodeAt(0);
+    if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0;
+    return /[lmn]$|ng$/i.test(name.trim());
+  }
+  // "자녀분"을 아이 이름으로 바꾸기 (AI에게는 이름을 보내지 않고, 화면에서만 바꿈)
+  function personalize(text, name) {
+    const n = (name || "").trim();
+    if (!n) return text;
+    const b = hasBatchim(n);
+    const P = { "이": b ? "이" : "가", "은": b ? "은" : "는", "을": b ? "을" : "를", "과": b ? "과" : "와" };
+    return String(text)
+      .replace(/자녀분께서는|자녀분은|자녀분는/g, n + P["은"])
+      .replace(/자녀분께서|자녀분이|자녀분가/g, n + P["이"])
+      .replace(/자녀분을|자녀분를/g, n + P["을"])
+      .replace(/자녀분과|자녀분와/g, n + P["과"])
+      .replace(/자녀분의/g, n + "의")
+      .replace(/자녀분에게|자녀분께/g, n + "에게")
+      .replace(/자녀분/g, n);
+  }
+
   function localSummary(L) {
     const tested = Object.keys(Scorer.AREA_KO).filter(k => L.areas[k].ge !== null);
     if (!tested.length) return "응답한 문항이 적어 수준을 추정하기 어렵습니다. 상담 시 추가로 확인하겠습니다.";
     const parts = tested.map(k => `${Scorer.AREA_KO[k]} ${L.areas[k].levelText.replace(/ \([\d.]+\)$/, "")}`);
     const core = tested.filter(k => k !== "phonics");
-    const lines = [`이번 레벨 테스트에서 ${parts.join(", ")} 수준으로 확인되었습니다.`];
+    const lines = [`이번 레벨 테스트에서 자녀분은 ${parts.join(", ")} 수준으로 확인되었습니다.`];
     if (core.length >= 2) {
       const sorted = core.slice().sort((a, b) => L.areas[b].ge - L.areas[a].ge);
       const best = sorted[0], weak = sorted[sorted.length - 1];
@@ -1782,7 +1812,7 @@ const Report = (() => {
       L, areas,
       ar: L.ar, lexile: L.lexile, journeys: L.journeys, className: L.recommendedClass,
       confirmed: L.overallOverridden,
-      parentSummary: aiFresh ? ai.parentSummaryKo : localSummary(L),
+      parentSummary: personalize(cleanKo(aiFresh ? ai.parentSummaryKo : localSummary(L)), record.profile && record.profile.nickname),
       teacherNotes: ai ? ai.teacherNotesKo : Scorer.localTeacherNotes(record),
       aiRef: ai ? { ar: ai.ar, lexile: ai.lexile, journeys: ai.journeysStart, cls: ai.recommendedClass, confidence: ai.confidence } : null,
       oldVersion: (record.bankVersion || 1) < 2
@@ -2022,7 +2052,7 @@ const Report = (() => {
     return [l1, l2, l3, l4].join("\n");
   }
 
-  return { render, compose, drawRadar, smsText, fmtAr, fmtLexile, resolveClass };
+  return { render, compose, drawRadar, smsText, fmtAr, fmtLexile, resolveClass, personalize, cleanKo };
 })();
 
 
@@ -2462,7 +2492,11 @@ const UI = (() => {
     });
     const ta = $("#teacherComment");
     let t = null;
+    // 글이 길어지면 칸도 같이 늘어나게 (내용이 잘려 보이지 않도록)
+    const grow = () => { ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 4) + "px"; };
+    requestAnimationFrame(grow);
     ta.addEventListener("input", () => {
+      grow();
       $("#commentPrint").textContent = ta.value;
       clearTimeout(t);
       t = setTimeout(() => updateRecord(record.id, { teacherComment: ta.value }), 400);
@@ -2890,7 +2924,10 @@ const SelfTest = (() => {
     // 예전 버전(높은 레벨에서 시작) 기록: 처음 푼 레벨을 통과 못 하면 아래 레벨도 절반만 인정
     const oldStart = Scorer.areaScore([...R("reading", 2, 6, 2)]);
     check(`예전 기록: G2 지문에서 2/6(보기 3개) → 아래 레벨 반만 인정, Journeys 1.4 근처 (${oldStart} → ${Scorer.journeysOf(oldStart).code})`, oldStart >= 1.4 && oldStart < 1.7);
-    check("AR 구간: Grade 1.9 → 1.0–1.9, 2.0 → 2.0–2.9, 0.4 → 0.0–0.9", JSON.stringify(Scorer.arRange(1.9)) === '{"min":1,"max":1.9}' && Scorer.arRange(2.0).min === 2 && Scorer.arRange(2.0).max === 2.9 && Scorer.arRange(0.4).max === 0.9);
+    check("AR 범위는 교재 단계에 맞춰: 1.4권 → 1.4–1.7, 2.1권 → 2.0–2.4, K → 0.0–0.9", (() => { const a = Scorer.arRange(Scorer.geFromJourneys("1.4")), b = Scorer.arRange(Scorer.geFromJourneys("2.1")), k = Scorer.arRange(0.4);
+      return a.min === 1.4 && a.max === 1.7 && b.min === 2 && b.max === 2.4 && k.min === 0 && k.max === 0.9; })());
+    check("학부모님께: '자녀분' → 이름 (Ethan은 / Ella는), '파onics' → 파닉스",
+      Report.personalize("자녀분은 잘해요. 자녀분이 웃어요.", "Ethan") === "Ethan은 잘해요. Ethan이 웃어요." && Report.personalize("자녀분은", "Ella") === "Ella는" && Report.personalize("자녀분이", "민준") === "민준이" && Report.cleanKo("파onics 영역") === "파닉스 영역");
     check("Lexile 환산: AR 1.1 → 90L, AR 0.5 → BR150L, AR 2.5 → 500L",
       Scorer.lexileOf(1.1) === "90L" && Scorer.lexileOf(0.5) === "BR150L" && Scorer.lexileOf(2.5) === "500L");
 
@@ -2923,7 +2960,7 @@ const SelfTest = (() => {
     check(`독해보다 0.3 넘게 높게 나오지 않음 (독해 ${v2.areas.reading.ge}, 전체 ${v2.ge})`, v2.ge <= v2.areas.reading.ge + 0.3 + 1e-9);
 
     // AR·Lexile은 독해 결과 기준 (어휘·문법이 높아도 독해가 K면 AR 0.0–0.9)
-    check(`AR은 독해 결과로 정함 (독해 ${v2.areas.reading.ge} → AR ${v2.ar.min}–${v2.ar.max})`, v2.ar.min === Math.floor(v2.areas.reading.ge));
+    check(`AR은 독해 결과로 정함 (독해 ${v2.areas.reading.ge} → AR ${v2.ar.min}–${v2.ar.max})`, JSON.stringify(v2.ar) === JSON.stringify(Scorer.arRange(v2.areas.reading.ge)) && v2.ar.max < 1);
     // 원장 확정 레벨
     const v3 = Scorer.analyze({ ...rec2, override: { overall: "1.3" } }, DEFAULT_CLASSES);
     check(`원장 확정 1.3 → Journeys 1.3, LTR반 (${v3.recommendedClass}, AR ${v3.ar.min}–${v3.ar.max})`, v3.journeys.code === "1.3" && v3.recommendedClass.includes("LTR"));
