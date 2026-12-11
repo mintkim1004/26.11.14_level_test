@@ -293,7 +293,7 @@ table.plain th { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 .radar-wrap canvas { width: 100%; max-width: 300px; height: auto; aspect-ratio: 1 / 1; display: block; margin: 0 auto; }
 .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .kpi { background: var(--mint-100); border-radius: var(--radius); padding: 12px 16px; }
-.kpi .k { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+.kpi .k { font-size: 0.85rem; color: var(--muted); font-weight: 700; white-space: nowrap; letter-spacing: -0.02em; }
 .kpi .v { font-size: 1.45rem; font-weight: 800; color: var(--mint-900); }
 .kpi.class { grid-column: span 2; background: #f6fbe9; border: 2px solid var(--leaf); }
 .area-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
@@ -332,12 +332,14 @@ table.plain th { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
   .sheet-top { grid-template-columns: 62mm 1fr; gap: 6mm; }
   .radar-wrap canvas { max-width: 62mm; }
   .kpi { padding: 6px 10px; }
+  .kpi .k { font-size: 8pt; }
   .kpi .v { font-size: 13pt; }
   .area-grid { grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
   .area-card { padding: 6px 10px; break-inside: avoid; }
   .area-card ul { font-size: 9pt; margin: 0 0 3px; }
   .summary-box { margin-top: 8px; padding: 8px 12px; break-inside: avoid; }
-  .comment-box { margin-top: 8px; break-inside: avoid; }
+  .comment-box { margin-top: 8px; }
+  .comment-box .print-only { overflow-wrap: anywhere; min-height: 0; }
   .print-only { display: block; }
   .disclaimer { margin-top: 8px; font-size: 8pt; }
 }
