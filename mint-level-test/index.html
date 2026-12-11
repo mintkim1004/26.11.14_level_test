@@ -934,7 +934,7 @@ function createGeminiClient({ limiter, getKey, getModels, fetchImpl, retryDelayM
     "If teacherConfirmedLevel is present, it is final: make every level, range, summary and recommendation consistent with it.",
     "Item levels are explained in levelScale in the data (newer tests follow Journeys book levels: 1.1-1.6, 2.1, 2.2, 3.1, 3.2).",
     "recommendedClass must be exactly one of the class names provided in the data.",
-    "journeysStart uses Journeys book codes: K.1-K.10, 1.1-1.6, 2.1, 2.2, 3.1, 3.2 (e.g. 'Journeys 1.3').",
+    "journeysStart uses Journeys book codes: K (below Grade 1), 1.1-1.6, 2.1, 2.2, 3.1, 3.2 (e.g. 'Journeys 1.3').",
     "Lexile values are strings such as 'BR200L', '150L', '450L'. ar.min and ar.max are numbers with one decimal, min <= max.",
     "strengths and gaps: short English skill phrases (1-3 each).",
     "parentSummaryKo: 3-5 warm, clear Korean sentences for parents (no student name). teacherNotesKo: 3-5 numbered Korean teaching points.",
@@ -1430,14 +1430,15 @@ const Scorer = (() => {
     if (ge >= 5) return "Grade 4 이상";
     const g = Math.floor(ge), f = ge - g;
     const part = f < 0.34 ? "초반" : f < 0.67 ? "중반" : "후반";
-    return g === 0 ? `K ${part}` : `Grade ${g} ${part} (${ge.toFixed(1)})`;
+    return g === 0 ? "K" : `Grade ${g} ${part} (${ge.toFixed(1)})`;
   }
 
   // Journeys 교재 단계
   //  K: K.1~K.10 (Unit) · 1학년: 1.1~1.6 (권마다 5 Lesson) · 2~4학년: x.1(Lesson 1–15) / x.2(Lesson 16–30)
   function journeysOf(ge) {
     if (ge === null || ge === undefined) return null;
-    if (ge < 1) { const u = clamp(Math.floor(ge * 10) + 1, 1, 10); return { code: `K.${u}`, label: `Kindergarten, Unit ${u}` }; }
+    // 공부방 커리큘럼은 Journeys 1.1부터 → 1학년보다 낮으면 그냥 K
+    if (ge < 1) return { code: "K", label: "1.1 이전 단계 · 파닉스부터" };
     if (ge >= 5) return { code: "4.2+", label: "Grade 4 이상" };
     const g = Math.floor(ge), f = ge - g;
     if (g === 1) {
@@ -1451,6 +1452,7 @@ const Scorer = (() => {
   function geFromJourneys(code) {
     if (!code) return null;
     if (code === "4.2+" || code === "4.6+") return 5;
+    if (code === "K" || /^K\.\d+$/.test(code)) return 0.5;   // 예전 K.1~K.10 확정값도 K로
     const m = /^(K|\d)\.(\d+)$/.exec(code);
     if (!m) return null;
     const n = Number(m[2]);
@@ -1461,7 +1463,7 @@ const Scorer = (() => {
     return r1(g + (v - 1) / 2 + 0.25);
   }
   const JOURNEYS_CODES = [
-    ...Array.from({ length: 10 }, (_, i) => `K.${i + 1}`),
+    "K",
     ...Array.from({ length: 6 }, (_, i) => `1.${i + 1}`),
     "2.1", "2.2", "3.1", "3.2", "4.1", "4.2", "4.2+"
   ];
@@ -1711,7 +1713,7 @@ const Report = (() => {
     if (!max) return `${min} 이상`;
     return `${min} – ${max}`;
   }
-  function fmtJourneys(j) { return j ? `Journeys ${j.code} (${j.label})` : "-"; }
+  function fmtJourneys(j) { return !j ? "-" : j.code === "K" ? `K (${j.label})` : `Journeys ${j.code} (${j.label})`; }
 
   // AI가 말한 반 이름을 실제 반 설정과 맞춤 (참고용)
   function resolveClass(name, classes) {
@@ -1787,7 +1789,7 @@ const Report = (() => {
   }
 
   function levelSelect(id, value, autoText) {
-    const opts = Scorer.JOURNEYS_CODES.map(c => `<option value="${c}" ${c === value ? "selected" : ""}>Journeys ${c}</option>`).join("");
+    const opts = Scorer.JOURNEYS_CODES.map(c => `<option value="${c}" ${c === value ? "selected" : ""}>${c === "K" ? "K (1.1 이전)" : "Journeys " + c}</option>`).join("");
     return `<select id="${id}"><option value="">자동: ${esc(autoText)}</option>${opts}</select>`;
   }
 
@@ -1924,7 +1926,7 @@ const Report = (() => {
         <div class="card sms-card" id="smsCard" hidden>
           <h2>💬 학부모님께 보낼 3줄 요약</h2>
           <p class="hint">필요하면 고친 뒤 복사하세요.${p.memo ? `<br>📝 상담 메모: ${esc(p.memo)}` : ""}</p>
-          <textarea id="smsText" rows="4"></textarea>
+          <textarea id="smsText" rows="5"></textarea>
           <div class="btn-row"><button class="btn btn-primary" type="button" id="btnCopyNow">📋 복사하기</button></div>
         </div>
       </div>
@@ -1992,16 +1994,18 @@ const Report = (() => {
     });
   }
 
-  // 💬 상담 요약 문자 (3줄)
+  // 💬 상담 요약 문자: 결과 + 추천 반 + 안내 문구 (리포트의 "학부모님께"와 겹치지 않게)
   function smsText(record) {
     const v = compose(record);
     const p = record.profile;
     const date = new Date(record.finishedAt).toLocaleDateString("ko-KR");
     const l1 = `[${SCHOOL_NAME}] ${p.nickname} 레벨 테스트 결과 (${date})`;
-    const l2 = `추천 반: ${(v.className || "-").replace(/^\S+\s/, "")} · Journeys ${v.journeys ? v.journeys.code : "-"} · AR ${fmtAr(v.ar && v.ar.min, v.ar && v.ar.max)} · Lexile ${v.lexile ? fmtLexile(v.lexile.min, v.lexile.max) : "-"}`;
-    const first = (v.parentSummary || "").split(/(?<=[.!?。])\s/)[0];
-    const l3 = (p.memo || "").trim() ? `${first} 상담 때 말씀해 주신 부분도 수업에서 꼼꼼히 챙기겠습니다. 🌱` : `${first} 🌱`;
-    return [l1, l2, l3].join("\n");
+    const l2 = `추천 반: ${(v.className || "-").replace(/^\S+\s/, "")} · 시작 교재: ${!v.journeys ? "-" : v.journeys.code === "K" ? "K (파닉스부터)" : "Journeys " + v.journeys.code}`;
+    const parts = Object.keys(Scorer.AREA_KO).filter(k => v.areas[k].ge !== null)
+      .map(k => `${Scorer.AREA_KO[k]} ${Scorer.journeysOf(v.areas[k].ge).code}`);
+    const l3 = `영역별 결과: ${parts.join(" · ") || "-"} (AR ${fmtAr(v.ar && v.ar.min, v.ar && v.ar.max)})`;
+    const l4 = "짧은 시간의 테스트라 아이의 컨디션에 따라 실제 실력과 다르게 나올 수 있어요. 자세한 레벨은 수업을 하며 원장이 직접 확인하고 조정하겠습니다. 🌱";
+    return [l1, l2, l3, l4].join("\n");
   }
 
   return { render, compose, drawRadar, smsText, fmtAr, fmtLexile, resolveClass };
@@ -2863,8 +2867,8 @@ const SelfTest = (() => {
     const mid1 = [...R("vocabulary", 0, 4, 4), ...R("vocabulary", 1, 6, 4)];
     const sc = Scorer.areaScore(mid1);
     check(`K 완벽 + G1 4/6 → Grade 1 중반 (${sc} → Journeys ${Scorer.journeysOf(sc).code})`, sc >= 1.3 && sc <= 1.55 && ["1.3", "1.4"].includes(Scorer.journeysOf(sc).code));
-    check("Journeys 환산: 0.35 → K.4, 1.0 → 1.1, 1.9 → 1.6, 2.0 → 2.1, 2.6 → 2.2, 3.7 → 3.2",
-      Scorer.journeysOf(0.35).code === "K.4" && Scorer.journeysOf(1.0).code === "1.1" && Scorer.journeysOf(1.9).code === "1.6" &&
+    check("Journeys 환산: 0.35 → K, 1.0 → 1.1, 1.9 → 1.6, 2.0 → 2.1, 2.6 → 2.2, 3.7 → 3.2 (K는 단원 없이 K)",
+      Scorer.journeysOf(0.35).code === "K" && Scorer.gradeText(0.7) === "K" && Scorer.geFromJourneys("K.3") === 0.5 && Scorer.journeysOf(1.0).code === "1.1" && Scorer.journeysOf(1.9).code === "1.6" &&
       Scorer.journeysOf(2.0).code === "2.1" && Scorer.journeysOf(2.6).code === "2.2" && Scorer.journeysOf(3.7).code === "3.2");
     check("원장 확정 레벨 환산: 1.3 → 1.4, 2.2 → 2.8, 3.1 → 3.3, 선택 목록에 1.1~1.6·2.1·2.2·3.1·3.2",
       Scorer.geFromJourneys("1.3") === 1.4 && Scorer.geFromJourneys("2.2") === 2.8 && Scorer.geFromJourneys("3.1") === 3.3 &&
@@ -3016,6 +3020,9 @@ const SelfTest = (() => {
       return got[1].name === "LTR (Learn to Read)" && got[1].arMin === 1.1; })());
     check("AI 전송 자료에 기본 채점 추정치(기준점) 포함", /localEstimate/.test(payload) && /Korean EFL/.test(payload));
     check("요약 문장 생성", Report.compose(rec).parentSummary.length > 20);
+    const sms = Report.smsText({ ...rec, finishedAt: Date.now(), profile: { nickname: "새싹" } });
+    check("상담 문자: 추천 반·영역별 결과·안내 문구, 학부모님께 문장과 겹치지 않음", /추천 반/.test(sms) && /영역별 결과/.test(sms) && /원장이 직접 확인/.test(sms)
+      && !sms.includes(Report.compose(rec).parentSummary.split(/(?<=[.!?])\s/)[0]));
   }
 
   /* ---------- 백업 내보내기/가져오기 점검 ---------- */
